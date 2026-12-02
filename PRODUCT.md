@@ -24,6 +24,7 @@ A simulator built from this line's own ladder printout and glass-size data, cove
 ## Capabilities and Constraints
 - Single self-contained HTML file (`flow-coater-simulator-10.html`); it must keep opening offline with no build step or server. Earlier versions are kept in `old-backup/`.
 - Two rooms, Base and Top, switched in the UI.
+- `cloud/public/3d.html` (header button "3D view") is a separate 3D illustration of the whole line: job change Before vs After, PDCA #3 loading sensor position, one sheet tour. Its numbers (station positions from the Jul 2025 layout drawing, 15 min Loading → Top room exit, 70 sheets/hr) are its own constants, not the simulator's saved layout, and it is labelled "Model estimate". It shares the simulator's color tokens and light/dark setting; three.js is local in `cloud/public/vendor/` so it still opens offline.
 - Many numbers (A, Charge Too Long, speeds/ramp, encoder resolution, layout distances, gaps, Puls lifting DB values) are unconfirmed simulator defaults pending the PLC online checklist. Logic is confirmed from the ladder; values are not.
 
 ## Brand Commitments
