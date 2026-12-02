@@ -80,9 +80,9 @@ h1{font-size:var(--t-title);margin:0;font-weight:700;letter-spacing:-.01em;line-
 h1 span{color:var(--muted);font-weight:500}
 .sub{color:var(--muted);font-size:var(--t-small);margin-top:1px}
 .tools{display:flex;gap:6px}
-button.icon{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 10px;border-radius:9px;background:transparent;border:1px solid var(--line2);color:var(--muted);font:600 var(--t-ui) var(--sans)}
-button.icon:hover{color:var(--ink);background:var(--panel2)}
-button.icon svg{width:17px;height:17px;display:block}
+button.icon,a.icon{text-decoration:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 10px;border-radius:9px;background:transparent;border:1px solid var(--line2);color:var(--muted);font:600 var(--t-ui) var(--sans)}
+button.icon:hover,a.icon:hover{color:var(--ink);background:var(--panel2)}
+button.icon svg,a.icon svg{width:17px;height:17px;display:block}
 .strip{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;padding:8px 20px 10px;border-top:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;row-gap:6px}
 .chip{padding:1px 18px;border-left:1px solid var(--line);min-width:0}
@@ -543,6 +543,7 @@ body.master #mtBtn{background:var(--ink);color:var(--panel);border-color:var(--i
     </div>
     <div class="tools">
       <button class="icon syncw" id="syncBtn" hidden="" title="This browser and the cloud have different data — choose which to keep (Settings › Save &amp; files)" aria-label="Local and cloud data differ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"></path><path d="M12 10v4M12 17.5v.01"></path></svg><span>Data differ</span></button>
+      <a class="icon" id="view3dBtn" href="3d.html" title="3D line view — job change Before vs After, loading sensor, one sheet through the whole line (model illustration)" aria-label="3D line view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg><span>3D view</span></a>
       <button class="icon" id="mtBtn" title="Master table — every size with every calculated value + insights" aria-label="Master table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9.5h18M3 15h18M9 4v16"></path></svg><span>Master table</span></button>
       <button class="icon" id="keysBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"></rect><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"></path></svg></button>
       <button class="icon" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light / dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path></svg></button>
