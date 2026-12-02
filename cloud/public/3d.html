@@ -3,103 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MIRROR line 3D – Job change: Before vs After</title>
+<title>MIRROR line 3D · Job change</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<script>/* same light / dark choice as the simulator page (fcsim.theme), set before the first paint */
+try { const t = localStorage.getItem('fcsim.theme'); if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; } catch(e) {}</script>
 <style>
-  :root { --navy:#14275a; --red:#d2004b; --green:#18a34a; }
-  html,body { margin:0; height:100%; overflow:hidden; background:#f6f8fb; font-family:"Segoe UI","Noto Sans Thai",Arial,sans-serif; color:var(--navy); }
-  canvas { display:block; touch-action:none; cursor:grab; }
-  #bar { position:fixed; top:12px; left:12px; right:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; pointer-events:none; }
-  #bar > * { pointer-events:auto; }
-  button { font:600 13px inherit; font-family:inherit; border:1px solid #c9d1de; background:#fff; color:var(--navy); padding:7px 12px; border-radius:8px; cursor:pointer; }
-  button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
-  button:hover { border-color:var(--navy); }
-  .sz { font:600 13px inherit; font-family:inherit; display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #c9d1de; border-radius:8px; padding:4px 10px; }
-  .sz input { width:110px; accent-color:#14275a; }
-  .sep { width:1px; height:24px; background:#c9d1de; margin:0 4px; }
-  #clock { position:fixed; top:104px; right:12px; font-weight:700; font-size:15px; background:#fff; border:1px solid #c9d1de; padding:7px 12px; border-radius:8px; }
-  #hud-compare, #hud-loading { position:fixed; left:16px; bottom:16px; display:flex; gap:10px; }
-  .card { background:#fff; border-radius:10px; padding:10px 14px; box-shadow:0 2px 10px rgba(20,39,90,.12); min-width:210px; border-left:6px solid; }
-  .card h3 { margin:0 0 6px; font-size:14px; letter-spacing:.3px; }
-  .card .row { display:flex; justify-content:space-between; gap:16px; font-size:13px; }
-  .card .row b { font-size:20px; font-variant-numeric:tabular-nums; }
-  #hud-before { border-color:var(--red); } #hud-before h3 { color:var(--red); }
-  #hud-after { border-color:var(--green); } #hud-after h3 { color:var(--green); }
-  #legend { position:fixed; right:16px; bottom:16px; background:#fff; border-radius:10px; padding:10px 14px; box-shadow:0 2px 10px rgba(20,39,90,.12); font-size:12.5px; line-height:1.7; }
-  .sw { display:inline-block; width:14px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
-  #summary { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; border-radius:16px; padding:22px 30px; box-shadow:0 8px 40px rgba(20,39,90,.25); text-align:center; min-width:420px; }
-  #summary h2 { margin:0 0 14px; font-size:22px; }
-  #summary .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
-  #summary .big { font-size:34px; font-weight:800; font-variant-numeric:tabular-nums; }
-  #summary .lbl { font-size:12.5px; opacity:.8; }
-  #summary .foot { margin-top:12px; font-size:12.5px; opacity:.8; }
-  #note { position:fixed; left:16px; top:104px; font-size:11.5px; opacity:.7; max-width:560px; }
-  #showui { position:fixed; top:12px; left:12px; display:none; opacity:0; transition:opacity .3s; }
-  body.clean #showui { display:block; }
-  body.clean.peek #showui { opacity:1; }
-  body.clean #bar, body.clean #note, body.clean #legend { display:none; }
-  body.clean canvas { cursor:default; }
+/* tokens copied from index.html: keep the two pages in step */
+:root{
+  color-scheme: light;
+  --bg:#e9ece9; --panel:#f8f9f8; --panel2:#f0f2f0; --ink:#13171a; --muted:#5b646a; --faint:#61696e;
+  --line:#d3d8d4; --line2:#bfc6c1;
+  --high:#087694; --alarm:#cc2f27; --ok:#24733e; --soft:#806000;
+  /* room accents (Base = orange, Top = blue-grey): fill for swatches (≥3:1), ink for text (≥4.5:1) */
+  --room-base:#e0632c; --room-top:#6c8f9b; --room-base-ink:#a2461f; --room-top-ink:#4d666f;
+  --newsize:#6a45b0; --glass-sw:#bfe6f2; --sensor:#1f6fd1;
+  --canvas:#f3f5f3;
+  --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace; --sans:'IBM Plex Sans','IBM Plex Sans Thai',system-ui,sans-serif;
+  --t-micro:11px; --t-small:12px; --t-ui:13px; --t-body:14px; --t-title:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0c0f11; --panel:#14181b; --panel2:#101316; --ink:#e3e8e6; --muted:#8c969c; --faint:#7f898f;
+    --line:#232a2e; --line2:#30383d;
+    --high:#3cc3e4; --alarm:#ff5b50; --ok:#4ec27b; --soft:#e4bb3d;
+    --room-base:#FF7032; --room-top:#7EA6B4; --room-base-ink:#FF7032; --room-top-ink:#7EA6B4;
+    --newsize:#a98ae8; --sensor:#5b9cf0;
+    --canvas:#101417;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0c0f11; --panel:#14181b; --panel2:#101316; --ink:#e3e8e6; --muted:#8c969c; --faint:#7f898f;
+  --line:#232a2e; --line2:#30383d;
+  --high:#3cc3e4; --alarm:#ff5b50; --ok:#4ec27b; --soft:#e4bb3d;
+  --room-base:#FF7032; --room-top:#7EA6B4; --room-base-ink:#FF7032; --room-top-ink:#7EA6B4;
+  --newsize:#a98ae8; --sensor:#5b9cf0;
+  --canvas:#101417;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:var(--t-body)/1.45 var(--sans);-webkit-font-smoothing:antialiased;accent-color:var(--high)}
+:focus-visible{outline:2px solid var(--high);outline-offset:2px}
+button,select,summary,a.icon{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button,select{font:500 var(--t-ui)/1.2 var(--sans);border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:6px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+svg.ico{width:15px;height:15px;flex:none;display:inline-block;vertical-align:-3px}
+
+/* header — same shape as the simulator page */
+header{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px 16px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.brand>div{min-width:0}
+h1{font-size:var(--t-title);margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+h1,.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--muted);font-size:var(--t-small);margin-top:1px}
+.unc{font:600 var(--t-micro)/1.5 var(--mono);color:var(--soft);border:1px dashed color-mix(in srgb, var(--soft) 65%, transparent);border-radius:4px;padding:1px 6px;white-space:nowrap;cursor:help}
+.tools{display:flex;gap:6px;flex:none}
+.icon{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 10px;border-radius:9px;background:transparent;border:1px solid var(--line2);color:var(--muted);font:600 var(--t-ui) var(--sans);text-decoration:none;white-space:nowrap}
+.icon:hover{color:var(--ink);background:var(--panel2)}
+.icon svg{width:17px;height:17px;display:block;flex:none}
+
+/* toolbar: groups wrap as whole units, never on top of the scene */
+.tb{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 20px 10px;border-top:1px solid var(--line)}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.grp .k{font:600 var(--t-micro)/1 var(--sans);letter-spacing:.06em;color:var(--faint);text-transform:uppercase;margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden;background:var(--panel2)}
+.seg button{border:0;border-radius:0;border-left:1px solid var(--line2)}
+.seg button:first-child{border-left:0}
+.seg button:focus-visible{outline-offset:-2px}
+#modeSel{display:none;max-width:100%}
+#play{min-width:84px}
+.more{position:relative}
+.more>summary{list-style:none;font:500 var(--t-ui)/1.2 var(--sans);border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"▾";margin-left:6px;color:var(--muted)}
+.more[open]>summary{border-color:var(--muted)}
+.menu{position:absolute;z-index:20;top:calc(100% + 6px);right:0;min-width:230px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;display:grid;gap:6px}
+.menu button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.menu button[aria-pressed]::after{content:"Off";font:600 var(--t-micro) var(--mono);color:var(--muted)}
+.menu button[aria-pressed="true"]{background:var(--panel2);color:var(--ink);border-color:var(--line2)}
+.menu button[aria-pressed="true"]::after{content:"On";color:var(--ok)}
+.menu label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:var(--t-ui);padding:4px 2px}
+.menu input[type=range]{width:120px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+
+/* stage: the scene and the overlays that belong to it */
+#stage{position:relative;flex:1;min-height:0;background:var(--canvas)}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.ov{position:absolute;z-index:5}
+#clock{top:12px;right:12px;max-width:calc(100% - 24px);font:600 var(--t-body)/1.3 var(--sans);background:var(--panel);border:1px solid var(--line);padding:7px 12px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#note{top:12px;left:12px;max-width:min(52ch, calc(100% - 340px));font-size:var(--t-small);line-height:1.5;color:var(--muted)}
+#note kbd{font:600 var(--t-micro) var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
+#dock{left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;pointer-events:none}
+#dock>*{pointer-events:auto}
+.hud{display:flex;gap:10px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:8px 12px;flex:1 1 170px;max-width:250px;min-width:0}
+.card h3{margin:0 0 4px;font:700 var(--t-small)/1.3 var(--sans);letter-spacing:.03em;color:var(--c-ink, var(--c))}
+.card .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--t-small);color:var(--muted)}
+.card .row b,.card .row .st{font:600 18px/1.3 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .row .st{font-size:var(--t-ui)}
+.card.before{--c:var(--alarm)} .card.after{--c:var(--ok)} .card.truth{--c:var(--ink)}
+#legend{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:var(--t-small);line-height:1.75;max-width:100%}
+#legend>summary{cursor:pointer;font:700 var(--t-small)/1.3 var(--sans);letter-spacing:.03em;color:var(--muted)}
+#legend[open]>summary{margin-bottom:4px}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid color-mix(in srgb, var(--ink) 25%, transparent)}
+#summary{left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 26px;box-shadow:0 8px 40px rgba(0,0,0,.22);text-align:center;width:min(520px, calc(100% - 24px))}
+#summary h2{margin:0 0 14px;font-size:20px}
+#summary .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#summary .big{font:700 32px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+#summary .lbl{font-size:var(--t-small);color:var(--muted)}
+#summary .foot{margin-top:12px;font-size:var(--t-small);color:var(--muted)}
+#summary .foot b{color:var(--ink)}
+#summary .x{position:absolute;top:8px;right:8px;padding:4px 9px}
+#showui{top:12px;left:12px;display:none;opacity:0;transition:opacity .3s}
+body.clean #showui{display:block}
+body.clean.peek #showui,#showui:focus-visible{opacity:1}
+body.clean header,body.clean #note,body.clean #legend{display:none}
+body.clean canvas{cursor:default}
+
+.narrow-only{display:none}
+@media (max-width:1380px){ .long,.grp .k{display:none} }
+@media (max-width:1100px){ #note{display:none} }
+@media (max-width:760px){
+  .bar,.tb{padding-left:12px;padding-right:12px}
+  .sub,.unc,.icon .lbl{display:none}
+  .modes .seg{display:none} #modeSel{display:block}
+  .wide-only,#restart .lbl{display:none} .narrow-only{display:flex}
+  .tb .seg button{padding:7px 9px}
+  .grp .k{display:none}
+  .card{max-width:none}
+  #summary .grid{grid-template-columns:minmax(0,1fr);gap:8px}
+  #summary .big{font-size:26px}
+}
+@media (max-width:460px){ .tb{gap:6px 10px} .modes{flex:1 1 100%} #modeSel{width:100%} }
+@media (pointer:coarse){ button,select,.more>summary{min-height:40px} }
+@media (prefers-reduced-motion: reduce){ #showui{transition:none} }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="bar">
-  <button id="m-compare">Job change: Before vs After</button>
-  <button id="m-overview">Line overview</button>
-  <button id="m-loading">PDCA #3: loading sensor position</button>
-  <button id="m-before">Why 15 min (Before)</button>
-  <button id="m-tour">One sheet tour</button>
-  <span class="sep"></span>
-  <button id="play">❚❚ Pause</button>
-  <button id="restart">↺ Restart</button>
-  <span class="sep"></span>
-  <button data-speed="15">×15</button><button data-speed="30" class="on">×30</button><button data-speed="60">×60</button>
-  <span class="sep"></span>
-  <button id="sensors">Sensors</button>
-  <button id="labels">Labels</button>
-  <button id="fxbtn">Effects</button>
-  <label class="sz">Label size <input id="lsize" type="range" min="0.3" max="1.5" step="0.05" value="0.7"></label>
-  <button id="view-reset">Reset view</button>
-  <button id="png">Save PNG</button>
-  <button id="hide">Hide controls (H)</button>
-</div>
-<div id="clock">–</div>
-<button id="showui">Show controls (H / Esc)</button>
-<div id="note">Drag = rotate · Shift/right-drag = pan · Wheel = zoom · Space = play/pause · R = restart · H = hide controls for screen recording.
-Station positions from the plant layout drawing (Jul 2025). Speed set so Loading → Room 2 exit = 15 min; 70 sheets/hr. Widths and heights exaggerated for readability.</div>
-<div id="hud-compare">
-  <div class="card" id="hud-before"><h3>BEFORE · fixed timer</h3>
-    <div class="row"><span>Waiting at loading</span><b class="wait">0:00</b></div>
-    <div class="row"><span>Coating with no glass</span><b class="empty">0:00</b></div></div>
-  <div class="card" id="hud-after"><h3>AFTER · sheet tracking</h3>
-    <div class="row"><span>Waiting at loading</span><b class="wait">0:00</b></div>
-    <div class="row"><span>Coating with no glass</span><b class="empty">0:00</b></div></div>
-</div>
-<div id="hud-loading" style="display:none">
-  <div class="card" style="border-color:#14275a"><h3>Sheets passed</h3><div class="row"><span>Real number</span><b id="ld-truth">0</b></div></div>
-  <div class="card" id="hud-before"><h3>OLD position · end of Zone 1</h3>
-    <div class="row"><span>Sheets counted</span><b id="ld-old">0</b></div>
-    <div class="row"><span>Now</span><span id="ld-old-state"></span></div></div>
-  <div class="card" id="hud-after"><h3>NEW position · end of Zone 2</h3>
-    <div class="row"><span>Sheets counted</span><b id="ld-new">0</b></div>
-    <div class="row"><span>Now</span><span id="ld-new-state"></span></div></div>
-</div>
-<div id="legend">
-  <div><span class="sw" style="background:#bfe6f2;border:1px solid #9cc"></span>Glass (before silvering)</div>
-  <div><span class="sw" style="background:linear-gradient(135deg,#f4f6f8,#aab2bd)"></span>After Silvering (silver)</div>
-  <div><span class="sw" style="background:#e8487a"></span>After Room 1 (base paint)</div>
-  <div><span class="sw" style="background:#2fb673"></span>After Room 2 (top paint)</div>
-  <div><span class="sw" style="background:#fff;border:2px solid #f28c00"></span>New size (orange outline)</div>
-  <div><span class="sw" style="background:#8f979f"></span><span class="sw" style="background:#d2004b"></span><span class="sw" style="background:#169b5e"></span>Silvering · Room 1 · Room 2</div>
-    <div><span class="sw" style="background:#1f6fd1"></span>Sensors: loading ×2 · each room 6 in + 6 out</div>
-</div>
-<div id="summary" style="display:none">
-  <h2>One job change</h2>
-  <div class="grid">
-    <div><div class="big" style="color:#d2004b" id="sum-before">15:00</div><div class="lbl">Before: wait</div></div>
-    <div><div class="big" style="color:#18a34a" id="sum-after">2:00</div><div class="lbl">After: wait</div></div>
-    <div><div class="big" id="sum-saved">13:00</div><div class="lbl">Saved per job change</div></div>
+<header id="hdr">
+  <div class="bar">
+    <div class="brand">
+      <a class="icon" href="./" title="Back to the paint room simulator" aria-label="Back to the simulator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="lbl">Simulator</span></a>
+      <div>
+        <h1>MIRROR Line · 3D line view</h1>
+        <div class="sub">Job change, sensors and one sheet through the whole line</div>
+      </div>
+      <span class="unc" title="Model illustration, not measured line data. Station positions from the plant layout drawing (Jul 2025). Speed set so Loading → Top room exit = 15 min, 70 sheets/hr. Widths and heights exaggerated for readability. Not linked to the simulator's saved layout. Before-mode order (key the size first, then wait) is an assumption still to confirm.">Model estimate</span>
+    </div>
+    <div class="tools">
+      <button class="icon" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light / dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path></svg></button>
+      <button class="icon" id="hide" title="Hide controls for screen recording (H) — Esc brings them back" aria-label="Hide controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">Hide controls</span></button>
+    </div>
   </div>
-  <div class="foot">Coating stations running with no glass (sum of 3 stations): <b id="sum-empty"></b><br><span style="font-size:11px">Model estimate from line layout and speed – not a measured value.</span></div>
+  <div class="tb" id="bar">
+    <div class="grp modes">
+      <span class="k">View</span>
+      <div class="seg" role="group" aria-label="Scene">
+        <button id="m-compare"><span class="long">Job change: </span>Before vs After</button><button id="m-overview"><span class="long">Line </span>overview</button><button id="m-loading">PDCA #3<span class="long">: loading sensor</span></button><button id="m-before">Why 15 min<span class="long"> (Before)</span></button><button id="m-tour"><span class="long">One </span>sheet tour</button>
+      </div>
+      <select id="modeSel" aria-label="Scene">
+        <option value="compare">Job change: Before vs After</option><option value="overview">Line overview</option><option value="loading">PDCA #3: loading sensor</option><option value="before">Why 15 min (Before)</option><option value="tour">One sheet tour</option>
+      </select>
+    </div>
+    <div class="grp">
+      <button id="play">Pause</button>
+      <button id="restart" title="Restart this scene (R)" aria-label="Restart">↺<span class="lbl"> Restart</span></button>
+      <div class="seg" role="group" aria-label="Speed"><button data-speed="15">×15</button><button data-speed="30" aria-pressed="true">×30</button><button data-speed="60">×60</button></div>
+    </div>
+    <div class="grp">
+      <button id="view-reset" class="wide-only" title="Put the camera back">Reset view</button>
+      <details class="more">
+        <summary>Display</summary>
+        <div class="menu">
+          <button id="sensors" aria-pressed="true">Sensors</button>
+          <button id="labels" aria-pressed="true">Labels</button>
+          <button id="fxbtn" aria-pressed="true">Effects</button>
+          <label>Label size <input id="lsize" type="range" min="0.3" max="1.5" step="0.05" value="0.7"></label>
+          <hr>
+          <button id="view-reset2" class="narrow-only">Reset view</button>
+          <button id="png">Save PNG</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+<div id="stage">
+  <canvas id="c" aria-label="3D view of the MIRROR line"></canvas>
+  <div id="clock" class="ov" aria-live="off">–</div>
+  <div id="note" class="ov">Drag to rotate · <kbd>Shift</kbd>/right-drag to pan · wheel to zoom · <kbd>Space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>H</kbd> hide controls</div>
+  <button id="showui" class="ov">Show controls (H / Esc)</button>
+  <div id="dock" class="ov">
+    <div class="hud" id="hud-compare">
+      <div class="card before" id="hud-before"><h3>BEFORE · fixed timer</h3>
+        <div class="row"><span>Waiting at loading</span><b class="wait">0:00</b></div>
+        <div class="row"><span>Coating with no glass</span><b class="empty">0:00</b></div></div>
+      <div class="card after" id="hud-after"><h3>AFTER · sheet tracking</h3>
+        <div class="row"><span>Waiting at loading</span><b class="wait">0:00</b></div>
+        <div class="row"><span>Coating with no glass</span><b class="empty">0:00</b></div></div>
+    </div>
+    <div class="hud" id="hud-loading" style="display:none">
+      <div class="card truth"><h3>Sheets passed</h3><div class="row"><span>Real number</span><b id="ld-truth">0</b></div></div>
+      <div class="card before"><h3>OLD position · end of Zone 1</h3>
+        <div class="row"><span>Sheets counted</span><b id="ld-old">0</b></div>
+        <div class="row"><span>Now</span><span class="st" id="ld-old-state"></span></div></div>
+      <div class="card after"><h3>NEW position · end of Zone 2</h3>
+        <div class="row"><span>Sheets counted</span><b id="ld-new">0</b></div>
+        <div class="row"><span>Now</span><span class="st" id="ld-new-state"></span></div></div>
+    </div>
+    <details id="legend" open>
+      <summary>Legend</summary>
+      <div><span class="sw" style="background:var(--glass-sw)"></span>Glass (before silvering)</div>
+      <div><span class="sw" style="background:linear-gradient(135deg,#f4f6f8,#aab2bd)"></span>After silvering (silver)</div>
+      <div><span class="sw" style="background:var(--room-base)"></span>After Base paint room</div>
+      <div><span class="sw" style="background:var(--room-top)"></span>After Top paint room</div>
+      <div><span class="sw" style="background:transparent;border:2px solid var(--newsize)"></span>New size (violet outline)</div>
+      <div><span class="sw" style="background:var(--sensor)"></span>Sensors: loading ×2 · each room 6 in + 6 out</div>
+    </details>
+  </div>
+  <div id="summary" class="ov" style="display:none" role="status">
+    <button class="x" id="sumClose" aria-label="Close summary">✕</button>
+    <h2>One job change</h2>
+    <div class="grid">
+      <div><div class="big" style="color:var(--alarm)" id="sum-before">15:00</div><div class="lbl">Before: wait</div></div>
+      <div><div class="big" style="color:var(--ok)" id="sum-after">2:00</div><div class="lbl">After: wait</div></div>
+      <div><div class="big" id="sum-saved">13:00</div><div class="lbl">Saved per job change</div></div>
+    </div>
+    <div class="foot">Coating stations running with no glass (sum of 3 stations): <b id="sum-empty"></b><br>Model estimate from line layout and speed – not a measured value.</div>
+  </div>
 </div>
 <script src="vendor/three-r149.min.js"></script>
 <script>/* ===== MIRROR line 3D – VIDEO API (for frame-by-frame rendering) =====
@@ -140,7 +275,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   const SWITCH_DELAY = 5;                 // s, per-room size switch after last old sheet exits (ladder T3/T4)
   const T_START = -60, T_END = 1800;
   const OLD = { L: 2.44, W: 3.4, color: 0x7cc7e3 };  // 96" sheet (width exaggerated for view)
-  const NEW = { L: 1.52, W: 2.4, color: 0xf2a93b };  // smaller new size
+  const NEW = { L: 1.52, W: 2.4, color: 0x8f6fd6 };  // smaller new size (violet: orange is the Base room)
   const BELT_W = 5.0;                                 // conveyor width (exaggerated ~1.6x)
   const BELT_Y = 1.0;
 
@@ -150,10 +285,10 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     { name: 'Silvering (Ag)', x0: 20.5, x1: 31, h: 3.2, type: 'coat', key: 'silver' , lv: 2 },
     { name: 'Passivation', x0: 31.0, x1: 42, h: 3.2, type: 'machine', chemRoom: true, lv: 0 },
     { name: 'Metal dry', x0: 44.6, x1: 53.2, h: 3.0, type: 'oven' , lv: 1 },
-    { name: 'Room 1 · Base paint', x0: ROOM1.x0, x1: ROOM1.x1, h: 4.4, type: 'coat', key: 'r1' , lv: 2 },
+    { name: 'Base paint room', x0: ROOM1.x0, x1: ROOM1.x1, h: 4.4, type: 'coat', key: 'r1' , lv: 2 },
     { name: 'Base paint oven', x0: 67.5, x1: 81.7, h: 3.0, type: 'oven' , lv: 0 },
     { name: 'Cooling', x0: 82.0, x1: 87.4, h: 2.4, type: 'machine', small: true, lv: 1 },
-    { name: 'Room 2 · Top paint', x0: ROOM2.x0, x1: ROOM2.x1, h: 4.4, type: 'coat', key: 'r2' , lv: 2 },
+    { name: 'Top paint room', x0: ROOM2.x0, x1: ROOM2.x1, h: 4.4, type: 'coat', key: 'r2' , lv: 2 },
     { name: 'Top paint oven', x0: 102.2, x1: 129, h: 3.0, type: 'oven' , lv: 0 },
     { name: 'Cooling', x0: 129.3, x1: 145, h: 2.4, type: 'machine', small: true, lv: 1 },
     { name: 'Facedown', x0: 145.5, x1: 154.7, h: 2.6, type: 'machine' , lv: 0 },
@@ -162,13 +297,15 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   const SILVER_MID = 25.75; // sheet turns silver after the silvering station
   const R1_MID = (ROOM1.x0 + ROOM1.x1) / 2, R2_MID = (ROOM2.x0 + ROOM2.x1) / 2;
   // Story focus = Loading -> Room 2 exit; the end of the line only matters for the overview / tour
-  const FOCUS = { cx: 44, zoom: 1.65 };
+  const FOCUS = { cx: 38, zoom: 1.5 };
+  // phones: labels hit their minimum size and grow leftwards from the BEFORE/AFTER titles; slide the view to keep them in
+  const focusX = () => FOCUS.cx - (document.getElementById("stage").clientWidth < 600 ? 14 : 0);
   const FD = { x0: 147, x1: 153.5 };
   const OVEN1_END = 81.7, OVEN2_END = 129; // paint is wet until it leaves its oven
   const STN = {
     silver: { body: 0x8f979f, curtain: 0xd5dae0, css: '#6f7780' },
-    r1: { body: 0xd2004b, curtain: 0xff8fae, css: '#d2004b' },
-    r2: { body: 0x169b5e, curtain: 0x8fe0b6, css: '#169b5e' }
+    r1: { body: 0xe0632c, curtain: 0xf6b08e, css: '#a2461f' },   // Base paint room (brand orange; label = --room-base-ink)
+    r2: { body: 0x6c8f9b, curtain: 0xbcd0d6, css: '#4d666f' }    // Top paint room (brand blue-grey; label = --room-top-ink)
   };
   const SENSORS = [
     { x: X_SENSOR_LOAD, kind: 'load' },
@@ -177,9 +314,9 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   ];
 
   const COL = {
-    navy: 0x14275a, oven: 0x5b6d92, machine: 0x2c447c, coat: 0xd2004b,
+    navy: 0x14275a, oven: 0x5b6d92, machine: 0x2c447c, coat: 0xcc2f27,
     frame: 0x8a94a8, roller: 0xb9c1cf, floor: 0xeef1f6,
-    sensorLoad: 0x18a34a, sensorRoom: 0x1f6fd1
+    sensorLoad: 0x24733e, sensorRoom: 0x1f6fd1
   };
 
   // ---------- renderer / scene ----------
@@ -191,7 +328,9 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
-  scene.background = new T.Color(0xf6f8fb);
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function applyTheme() { scene.background = new T.Color(cssVar('--canvas') || '#f3f5f3'); }
+  applyTheme();
 
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, -2000, 4000);
   const cam = { az: -24, el: 33, zoom: 1, target: new T.Vector3(LINE_LEN / 2, 0, 0) };
@@ -218,7 +357,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   function drawLabel(canvasEl, text, o) {
     const size = o.size || 44, pad = o.pad || 16;
     const ctx = canvasEl.getContext('2d');
-    const font = `700 ${size}px "Segoe UI", "Noto Sans Thai", Arial, sans-serif`;
+    const font = `600 ${size}px "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, sans-serif`;
     ctx.font = font;
     const w = Math.ceil(ctx.measureText(text).width) + pad * 2, h = Math.ceil(size * 1.45);
     canvasEl.width = w; canvasEl.height = h;
@@ -251,10 +390,14 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     setLabel(s, text, o);
     return s;
   }
+  const MIN_LABEL_PX = 10;   // text cap: never smaller than this on screen (phones zoomed out)
   function applyLabelScale(s) {
-    const k = (s.userData.o.scale || 1) * LABEL_SCALE * UI.labelScale / Math.sqrt(cam.zoom); // grows gently when zooming in
+    let k = (s.userData.o.scale || 1) * LABEL_SCALE * UI.labelScale / Math.sqrt(cam.zoom); // grows gently when zooming in
+    const size = s.userData.o.size || 44;
+    if (UI.pxPerWorld) k = Math.max(k, MIN_LABEL_PX * UI.labelScale / 0.7 / (size * UI.pxPerWorld));
     s.scale.set(s.userData.w * k, s.userData.h * k, 1);
   }
+  function redrawLabels() { LABELS.forEach(s => { const t = s.userData.text; s.userData.text = null; setLabel(s, t.slice(0, t.length - JSON.stringify(s.userData.o).length), s.userData.o); }); }
   function setLabel(s, text, o) {
     o = o || s.userData.o;
     const key = text + JSON.stringify(o);
@@ -314,7 +457,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
       const len = st.x1 - st.x0;
       const geo = new T.CylinderGeometry(0.42, 0.42, BELT_W - 0.4, 14, 1); geo.rotateX(Math.PI / 2);
       const mat = new T.MeshStandardMaterial({ color: 0x2b3f7a, roughness: 0.9 });
-      const stripeMat = new T.MeshStandardMaterial({ color: 0xf2a93b });
+      const stripeMat = new T.MeshStandardMaterial({ color: 0xffffff });
       for (let k = 0; k < count; k++) {
         const b = new T.Mesh(geo, mat);
         b.position.set(st.x0 + len * (k + 1) / (count + 1), BELT_Y + 0.55, 0);
@@ -550,7 +693,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
           const cw = new T.Mesh(new T.BoxGeometry(0.15, st.h - 1.0, BELT_W - 0.4), curtainMat);
           cw.position.set(cx, BELT_Y + (st.h - 1.0) / 2 + 0.2, 0); g.add(cw);
         }
-        const warn = makeLabel('NO GLASS · chemical still flowing', { bg: '#d2004b', fg: '#ffffff', size: 36, scale: 0.9 });
+        const warn = makeLabel('NO GLASS · chemical still flowing', { bg: '#cc2f27', fg: '#ffffff', size: 36, scale: 0.9 });
         warn.position.set(cx, BELT_Y + st.h + 0.4, 0); warn.visible = false; g.add(warn);
         line.booths[st.key] = { st, box, mat, curtainMat, warn, empty: false, sc };
       } else {
@@ -624,8 +767,8 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
 
     // size tags
     line.sizeTags = {
-      r1: makeLabel('Room 1 size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38 }),
-      r2: makeLabel('Room 2 size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38 })
+      r1: makeLabel('Base room size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38 }),
+      r2: makeLabel('Top room size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38 })
     };
     if (opts.sizeFront) {
       line.sizeTags.r1.position.set((ROOM1.x0 + ROOM1.x1) / 2, 0, BELT_W / 2 + 4.5);
@@ -649,12 +792,12 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     for (let i = 0; i < 4; i++) {
       const geo = new T.BoxGeometry(NEW.L, 0.08, NEW.W);
       const sh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0xbfe6f2, transparent: true, opacity: 0.6, roughness: 0.05 }));
-      sh.add(new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0xf28c00 })));
+      sh.add(new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0x6a45b0 })));
       sh.position.set(3.0, 0.5 + i * 0.12, -(BELT_W / 2 + 2.6)); stack.add(sh);
     }
     g.add(stack);
     line.waitStack = stack;
-    line.waitLabel = makeLabel('WAIT', { bg: '#ffffff', fg: '#d2004b', border: '#d2004b', size: 44, scale: 1.05 });
+    line.waitLabel = makeLabel('WAIT', { bg: '#ffffff', fg: '#cc2f27', border: '#cc2f27', size: 44, scale: 1.05 });
     line.waitLabel.position.set(3.0, BELT_Y + 2.4, -(BELT_W / 2 + 2.6));
     g.add(line.waitLabel);
 
@@ -668,12 +811,12 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     line.matClear = new T.MeshStandardMaterial({ color: 0x7cc4ea, transparent: true, opacity: 0.85, roughness: 0.1, metalness: 0.0 });
     line.outlineMat = new T.LineBasicMaterial({ color: 0x14275a });
     line.matSilver = new T.MeshPhongMaterial({ color: 0xd3d8de, specular: 0xffffff, shininess: 90, emissive: 0x2a2e34 });
-    line.matPink = new T.MeshStandardMaterial({ color: 0xe8487a, roughness: 0.45 });
+    line.matPink = new T.MeshStandardMaterial({ color: 0xe0632c, roughness: 0.45 });   // Base coat
     line.matMirror = new T.MeshPhongMaterial({ color: 0xe9eef3, specular: 0xffffff, shininess: 140, emissive: 0x3a4048 });
-    line.matGreen = new T.MeshStandardMaterial({ color: 0x2fb673, roughness: 0.6 });
-    line.matPinkWet = new T.MeshPhongMaterial({ color: 0xf47aa0, specular: 0xffffff, shininess: 120 });
-    line.matGreenWet = new T.MeshPhongMaterial({ color: 0x5fd49a, specular: 0xffffff, shininess: 120 });
-    line.edgeMat = new T.LineBasicMaterial({ color: 0xf28c00 });
+    line.matGreen = new T.MeshStandardMaterial({ color: 0x6c8f9b, roughness: 0.6 });   // Top coat
+    line.matPinkWet = new T.MeshPhongMaterial({ color: 0xf08a5c, specular: 0xffffff, shininess: 120 });
+    line.matGreenWet = new T.MeshPhongMaterial({ color: 0x93b3be, specular: 0xffffff, shininess: 120 });
+    line.edgeMat = new T.LineBasicMaterial({ color: 0x6a45b0 });
     line.sheetGeoOld = new T.BoxGeometry(OLD.L, 0.22, OLD.W);
     line.sheetGeoNew = new T.BoxGeometry(NEW.L, 0.22, NEW.W);
     scene.add(g);
@@ -712,8 +855,8 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
 
   function setupCompare() {
     clearScene(); bx = null;
-    const before = buildLine(-11, { title: 'BEFORE · fixed timer', titleBg: '#d2004b', stationLabels: false, sharedSize: true });
-    const after = buildLine(11, { title: 'AFTER · sheet tracking', titleBg: '#18a34a', stationLabels: true, labelsFront: true, keyOnly: true, sizeFront: true, sensorLabel: true });
+    const before = buildLine(-11, { title: 'BEFORE · fixed timer', titleBg: '#cc2f27', stationLabels: false, sharedSize: true });
+    const after = buildLine(11, { title: 'AFTER · sheet tracking', titleBg: '#24733e', stationLabels: true, labelsFront: true, keyOnly: true, sizeFront: true, sensorLabel: true });
     before.kind = 'before'; after.kind = 'after';
     scheduleSheets(before, HOLD_BEFORE);
     scheduleSheets(after, HOLD_AFTER);
@@ -723,7 +866,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     lines = [before, after];
     lines.forEach(l => { l.emptySec = 0; });
     simT = T_START; finished = false;
-    cam.target.set(FOCUS.cx, 0, 2); cam.zoom = FOCUS.zoom;
+    cam.target.set(focusX(), 0, 2); cam.zoom = FOCUS.zoom;
     document.getElementById('hud-compare').style.display = '';
     document.getElementById('summary').style.display = 'none';
     document.getElementById('hud-loading').style.display = 'none';
@@ -806,8 +949,8 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     ld = {
       chevs,
       sheets: [], loaded: 0, truth: 0, g,
-      old: mk(LD.OLD_X, 0xd2004b, 'OLD position (PDCA #2)', '#d2004b'),
-      neu: mk(LD.NEW_X, 0x18a34a, 'NEW position (PDCA #3)', '#18a34a'),
+      old: mk(LD.OLD_X, 0xcc2f27, 'OLD position (PDCA #2)', '#cc2f27'),
+      neu: mk(LD.NEW_X, 0x24733e, 'NEW position (PDCA #3)', '#24733e'),
       geo: new T.BoxGeometry(LD.L, 0.1, LD.W)
     };
     // pre-fill zone 1 with sheets nearly touching
@@ -885,21 +1028,21 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     const scr = new T.Mesh(new T.PlaneGeometry(1.3, 0.8), new T.MeshBasicMaterial({ color: 0x9fe0ff }));
     scr.position.set(hmiPos.x, 2.5, hmiPos.z + 0.08); g.add(scr);
     const hmiLab = makeLabel('HMI · Production keys size', { bg: '#14275a', fg: '#ffffff', size: 32 });
-    hmiLab.position.set(hmiPos.x, 3.4, hmiPos.z); g.add(hmiLab);
+    hmiLab.position.set(hmiPos.x, 4.8, hmiPos.z); g.add(hmiLab);   // raised: clear of the WAIT label in front of it
     // tokens that fly from HMI to both rooms
-    const tok = () => { const t = makeLabel('NEW SIZE', { bg: '#f2a93b', fg: '#14275a', size: 34, cy: 0.5 }); t.visible = false; g.add(t); return t; };
+    const tok = () => { const t = makeLabel('NEW SIZE', { bg: '#6a45b0', fg: '#ffffff', size: 34, cy: 0.5 }); t.visible = false; g.add(t); return t; };
     const mism = r => {
-      const m = makeLabel('OLD glass still inside', { bg: '#d2004b', fg: '#ffffff', size: 32 });
+      const m = makeLabel('OLD glass still inside', { bg: '#cc2f27', fg: '#ffffff', size: 32 });
       m.position.set((r.x0 + r.x1) / 2, BELT_Y + 6.8, 0); m.visible = false; g.add(m); return m;
     };
-    const blocked = makeLabel('New glass cannot be released', { bg: '#ffffff', fg: '#d2004b', border: '#d2004b', size: 34 });
-    blocked.position.set(3, BELT_Y + 5.0, -(BELT_W / 2) - 2.6); blocked.visible = false; g.add(blocked);
+    const blocked = makeLabel('New glass cannot be released', { bg: '#ffffff', fg: '#cc2f27', border: '#cc2f27', size: 34 });
+    blocked.position.set(3, BELT_Y + 8.2, -(BELT_W / 2) - 2.6); blocked.visible = false; g.add(blocked);
     bx = {
       keyT, hmiPos, scr, tokens: [tok(), tok()], mism: { r1: mism(ROOM1), r2: mism(ROOM2) }, blocked,
       targets: [l.sizeTags.r1.position.clone(), l.sizeTags.r2.position.clone()]
     };
     simT = T_START; finished = false;
-    cam.az = -24; cam.el = 33; cam.target.set(FOCUS.cx + 4, 0, 0); cam.zoom = FOCUS.zoom + 0.15;
+    cam.az = -24; cam.el = 33; cam.target.set(48, 0, 0); cam.zoom = 1.8;   // original framing of this scene (independent of FOCUS)
     hideHuds();
   }
   function updateBefore(t) {
@@ -907,7 +1050,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     const l = lines[0];
     // HMI screen flashes when keying in
     const keying = t >= bx.keyT - 20 && t < bx.keyT + 5;
-    bx.scr.material.color.setHex(keying && Math.sin(t * 0.8) > 0 ? 0xf2a93b : 0x9fe0ff);
+    bx.scr.material.color.setHex(keying && Math.sin(t * 0.8) > 0 ? 0x8f6fd6 : 0x9fe0ff);
     // tokens fly HMI -> each room size tag (arc)
     const p = (t - bx.keyT) / BEFORE.FLY;
     bx.tokens.forEach((tk, i) => {
@@ -927,8 +1070,8 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   const STAGES = [
     { name: 'Loading', x1: 12.7, layer: 0 }, { name: 'Cleaning', x1: 20.5, layer: 0 },
     { name: 'Silvering (Ag) · spray bars', x1: 31, layer: 1 }, { name: 'Passivation · more chemical sprays (same room)', x1: 44.6, layer: 1 },
-    { name: 'Metal dry · heater → blower', x1: ROOM1.x0, layer: 1 }, { name: 'Room 1 · Base paint', x1: ROOM1.x1, layer: 2 },
-    { name: 'Base paint oven (heater), then cooling (blower)', x1: ROOM2.x0, layer: 2 }, { name: 'Room 2 · Top paint', x1: ROOM2.x1, layer: 3 },
+    { name: 'Metal dry · heater → blower', x1: ROOM1.x0, layer: 1 }, { name: 'Base paint room', x1: ROOM1.x1, layer: 2 },
+    { name: 'Base paint oven (heater), then cooling (blower)', x1: ROOM2.x0, layer: 2 }, { name: 'Top paint room', x1: ROOM2.x1, layer: 3 },
     { name: 'Top paint oven (heater), then cooling (blower)', x1: FD.x0 - 1.5, layer: 3 }, { name: 'Facedown · final wash + blower dry', x1: 155, layer: 3 },
     { name: 'Unloading', x1: 1e9, layer: 3 }
   ];
@@ -1007,10 +1150,10 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     // size tags
     ['r1', 'r2'].forEach(r => {
       const isNew = t >= line.switchT[r];
-      const name = r === 'r1' ? 'Room 1' : 'Room 2';
+      const name = r === 'r1' ? 'Base room' : 'Top room';
       const front = line.sizeTags[r].userData.front;
       setLabel(line.sizeTags[r], `${name} size: ${isNew ? 'NEW' : 'OLD'}`,
-        { bg: isNew ? '#f2a93b' : '#7cc7e3', fg: '#14275a', size: 38, cy: front ? 1 : 0 });
+        { bg: isNew ? '#6a45b0' : '#7cc7e3', fg: isNew ? '#ffffff' : '#14275a', size: 38, cy: front ? 1 : 0 });
     });
     // waiting at loading
     const waited = Math.min(Math.max(t, 0), line.hold);
@@ -1019,9 +1162,9 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     line.waitLabel.visible = t >= 0;
     if (t < 0) return;
     if (!released) setLabel(line.waitLabel, `WAIT ${fmt(waited)} / ${fmt(line.hold)}`,
-      { bg: '#ffffff', fg: line.kind === 'before' ? '#d2004b' : '#18a34a', border: line.kind === 'before' ? '#d2004b' : '#18a34a', size: 44, scale: 1.05 });
+      { bg: '#ffffff', fg: line.kind === 'before' ? '#cc2f27' : '#24733e', border: line.kind === 'before' ? '#cc2f27' : '#24733e', size: 44, scale: 1.05 });
     else setLabel(line.waitLabel, `LOADED after ${fmt(line.hold)}`,
-      { bg: line.kind === 'before' ? '#d2004b' : '#18a34a', fg: '#ffffff', size: 44, scale: 1.05 });
+      { bg: line.kind === 'before' ? '#cc2f27' : '#24733e', fg: '#ffffff', size: 44, scale: 1.05 });
   }
 
   function updateHud() {
@@ -1055,16 +1198,17 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   }
 
   // ---------- camera ----------
+  const stageEl = document.getElementById('stage');
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = Math.max(1, stageEl.clientWidth), h = Math.max(1, stageEl.clientHeight);
     renderer.setSize(w, h, false);
-    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     const viewW = (LINE_LEN + 40) / cam.zoom;
     const viewH = viewW * h / w;
+    UI.pxPerWorld = w / viewW;
     Object.assign(camera, { left: -viewW / 2, right: viewW / 2, top: viewH / 2, bottom: -viewH / 2 });
     camera.updateProjectionMatrix();
     LABELS.forEach(applyLabelScale);
-    FX_MATS.forEach(m => { m.size = m.userData.base * Math.sqrt(cam.zoom) * (window.innerHeight / 900); });
+    FX_MATS.forEach(m => { m.size = m.userData.base * Math.sqrt(cam.zoom) * (h / 900); });
   }
   function placeCamera() {
     const az = T.MathUtils.degToRad(cam.az), el = T.MathUtils.degToRad(cam.el);
@@ -1080,7 +1224,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (drag.pan) { cam.target.x = drag.tx - dx * (LINE_LEN + 70) / cam.zoom / window.innerWidth; }
+    if (drag.pan) { cam.target.x = drag.tx - dx * (LINE_LEN + 70) / cam.zoom / stageEl.clientWidth; }
     else { cam.az = drag.az - dx * 0.25; cam.el = T.MathUtils.clamp(drag.el + dy * 0.2, 8, 80); }
   });
   canvas.addEventListener('pointerup', () => { drag = null; });
@@ -1089,18 +1233,20 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
 
   // ---------- UI ----------
   const $ = id => document.getElementById(id);
-  function syncPlayBtn() { $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; }
+  function syncPlayBtn() { $('play').textContent = playing && !finished ? '❚❚ Pause' : finished ? '↺ Replay' : '▶ Play'; $('play').title = 'Play / pause (Space)'; }
   const SETUP = { compare: () => setupCompare(), overview: () => setupOverview(), loading: () => setupLoading(), before: () => setupBefore(), tour: () => setupTour() };
   function setMode(m) { mode = m; SETUP[m](); playing = true; syncPlayBtn(); setActive(); resize(); step(0); }
   ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => { $('m-' + m).onclick = () => setMode(m); });
-  function setActive() { ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => $('m-' + m).classList.toggle('on', mode === m)); }
+  function setActive() { ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => $('m-' + m).setAttribute('aria-pressed', mode === m)); $('modeSel').value = mode; }
+  $('modeSel').onchange = e => setMode(e.target.value);
   $('play').onclick = () => { if (finished) { setMode(mode); return; } playing = !playing; syncPlayBtn(); };
   $('restart').onclick = () => setMode(mode);
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
     speed = +b.dataset.speed;
-    document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
-  $('view-reset').onclick = () => { if (mode === 'before' || mode === 'tour') { setMode(mode); return; } if (mode === 'loading') { cam.az = -24; cam.el = 38; cam.target.set(7.5, 1, 0); cam.zoom = 7.5; resize(); return; } cam.az = -24; cam.el = 33; mode === 'overview' ? (cam.zoom = 1.12) : (cam.zoom = FOCUS.zoom); cam.target.x = mode === 'overview' ? LINE_LEN / 2 : FOCUS.cx; resize(); };
+  $('view-reset2').onclick = () => $('view-reset').click();
+  $('view-reset').onclick = () => { if (mode === 'before' || mode === 'tour') { setMode(mode); return; } if (mode === 'loading') { cam.az = -24; cam.el = 38; cam.target.set(7.5, 1, 0); cam.zoom = 7.5; resize(); return; } cam.az = -24; cam.el = 33; mode === 'overview' ? (cam.zoom = 1.12) : (cam.zoom = FOCUS.zoom); cam.target.x = mode === 'overview' ? LINE_LEN / 2 : focusX(); resize(); };
   $('png').onclick = () => {
     renderer.render(scene, camera);
     const a = document.createElement('a');
@@ -1110,16 +1256,16 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   $('sensors').onclick = () => {
     state.sensors = !state.sensors;
     lines.forEach(l => { l.sensorGroup.visible = state.sensors; });
-    $('sensors').classList.toggle('on', state.sensors);
+    $('sensors').setAttribute('aria-pressed', state.sensors);
   };
   $('fxbtn').onclick = () => {
     UIFX.on = !UIFX.on; FX_PTS.forEach(p => { p.visible = UIFX.on; });
-    $('fxbtn').classList.toggle('on', UIFX.on);
+    $('fxbtn').setAttribute('aria-pressed', UIFX.on);
   };
   $('labels').onclick = () => {
     const on = !camera.layers.isEnabled(1);
     on ? camera.layers.enable(1) : camera.layers.disable(1);
-    $('labels').classList.toggle('on', on);
+    $('labels').setAttribute('aria-pressed', on);
   };
   $('lsize').oninput = e => {
     UI.labelScale = +e.target.value;
@@ -1131,15 +1277,33 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
     document.body.classList.add('peek'); clearTimeout(peekT);
     peekT = setTimeout(() => document.body.classList.remove('peek'), 2000);
   });
-  $('showui').onclick = () => document.body.classList.remove('clean', 'peek');
-  $('hide').onclick = () => document.body.classList.toggle('clean');
+  // hiding the header changes the stage size; the ResizeObserver below re-fits the camera
+  const setClean = on => { document.body.classList.toggle('clean', on); if (!on) document.body.classList.remove('peek'); };
+  $('showui').onclick = () => setClean(false);
+  $('hide').onclick = () => setClean(true);
+  $('sumClose').onclick = () => { $('summary').style.display = 'none'; };
+  let spaceTaken = false;   // the keyup half of a Space we used must not also click the focused button
   window.addEventListener('keydown', e => {
-    if (e.key === ' ') { e.preventDefault(); $('play').click(); }
-    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean');
-    else if (e.key === 'Escape') document.body.classList.remove('clean');
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
+    if (e.key === ' ') { e.preventDefault(); spaceTaken = true; $('play').click(); }
+    else if (e.key === 'h' || e.key === 'H') setClean(!document.body.classList.contains('clean'));
+    else if (e.key === 'Escape') { const m = document.querySelector('.more[open]'); if (m) m.open = false; else setClean(false); }
     else if (e.key === 'r' || e.key === 'R') $('restart').click();
   });
-  window.addEventListener('resize', resize);
+  window.addEventListener('keyup', e => { if (e.key === ' ' && spaceTaken) { e.preventDefault(); spaceTaken = false; } });
+  // the Display menu closes on an outside click
+  document.addEventListener('pointerdown', e => { document.querySelectorAll('.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
+  new ResizeObserver(resize).observe(stageEl);
+  // narrow screens start with the legend folded so it does not cover the scene
+  if (stageEl.clientWidth < 760) $('legend').open = false;
+  // theme: same key and toggle as the simulator page; follows a change made in another tab
+  const isDark = () => { const r = document.documentElement; return r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  $('themeBtn').onclick = () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('fcsim.theme', t); } catch (e) {} applyTheme(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  window.addEventListener('storage', e => { if (e.key === 'fcsim.theme') { e.newValue ? (document.documentElement.dataset.theme = e.newValue) : delete document.documentElement.dataset.theme; applyTheme(); } });
+  // labels are drawn into canvases: draw them again once the web fonts have arrived
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawLabels);
 
   // ---------- one deterministic step (used by the loop and by __mirror.seek) ----------
   const MODE_END = () => ({ compare: T_END, before: BEFORE.END, tour: TOUR.END }[mode]);
@@ -1156,7 +1320,7 @@ Station positions from the plant layout drawing (Jul 2025). Speed set so Loading
   }
 
   // ---------- loop ----------
-  setupCompare(); setActive(); syncPlayBtn(); resize(); $('sensors').classList.toggle('on', state.sensors); $('labels').classList.add('on'); $('fxbtn').classList.add('on');
+  setupCompare(); setActive(); syncPlayBtn(); resize(); $('sensors').setAttribute('aria-pressed', state.sensors);
   let last = performance.now();
   function frame(now) {
     const dtReal = Math.min(0.1, (now - last) / 1000); last = now;
