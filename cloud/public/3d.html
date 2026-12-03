@@ -95,21 +95,29 @@ h1,.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 .ov{position:absolute;z-index:5}
-#clock{top:12px;right:12px;max-width:calc(100% - 24px);font:600 var(--t-body)/1.3 var(--sans);background:var(--panel);border:1px solid var(--line);padding:7px 12px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-#note{top:12px;left:12px;max-width:min(52ch, calc(100% - 340px));font-size:var(--t-small);line-height:1.5;color:var(--muted)}
+#note{top:12px;left:12px;max-width:min(52ch, calc(100% - 24px));font-size:var(--t-small);line-height:1.5;color:var(--muted)}
+
 #note kbd{font:600 var(--t-micro) var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
-#dock{left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;pointer-events:none}
-#dock>*{pointer-events:auto}
-.hud{display:flex;gap:10px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
-.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:8px 12px;flex:1 1 170px;max-width:250px;min-width:0}
-.card h3{margin:0 0 4px;font:700 var(--t-small)/1.3 var(--sans);letter-spacing:.03em;color:var(--c-ink, var(--c))}
-.card .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--t-small);color:var(--muted)}
-.card .row b,.card .row .st{font:600 18px/1.3 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* dock: one strip under the scene — status · results · legend */
+#dock{flex:none;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+#clock{flex:0 1 220px;min-width:0;font:600 var(--t-body)/1.35 var(--sans);font-variant-numeric:tabular-nums}
+.hud{display:flex;gap:10px;flex:1 1 auto;min-width:0}
+.card{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:6px 12px;flex:0 1 230px;min-width:0}
+.card h3{margin:0 0 2px;font:700 var(--t-small)/1.3 var(--sans);letter-spacing:.03em;color:var(--c-ink, var(--c));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:var(--t-small);color:var(--muted)}
+.card .row>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card .row b,.card .row .st{font:600 17px/1.3 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .card .row .st{font-size:var(--t-ui)}
 .card.before{--c:var(--alarm)} .card.after{--c:var(--ok)} .card.truth{--c:var(--ink)}
-#legend{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:var(--t-small);line-height:1.75;max-width:100%}
-#legend>summary{cursor:pointer;font:700 var(--t-small)/1.3 var(--sans);letter-spacing:.03em;color:var(--muted)}
-#legend[open]>summary{margin-bottom:4px}
+#legend{margin-left:auto;font-size:var(--t-small);line-height:1.6;min-width:0}
+#legend>summary{cursor:pointer;list-style:none;font:500 var(--t-ui)/1.2 var(--sans);border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:7px 11px;white-space:nowrap}
+#legend>summary::-webkit-details-marker{display:none}
+#legend>summary::after{content:"▸";margin-left:6px;color:var(--muted)}
+#legend[open]>summary::after{content:"▾"}
+.lgi{display:grid;grid-template-columns:repeat(2,auto);gap:0 18px;color:var(--muted)}
+.lgi>div{white-space:nowrap}
+@media (min-width:1201px){ #legend>summary{display:none} }   /* wide: the legend is always shown (JS keeps it open) */
+@media (max-width:1200px){ #legend[open]{flex:1 1 100%;order:4} #legend[open]>summary{display:inline-block;margin-bottom:6px} }
 .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid color-mix(in srgb, var(--ink) 25%, transparent)}
 #summary{left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 26px;box-shadow:0 8px 40px rgba(0,0,0,.22);text-align:center;width:min(520px, calc(100% - 24px))}
 #summary h2{margin:0 0 14px;font-size:20px}
@@ -123,23 +131,41 @@ canvas:active{cursor:grabbing}
 body.clean #showui{display:block}
 body.clean.peek #showui,#showui:focus-visible{opacity:1}
 body.clean header,body.clean #note,body.clean #legend{display:none}
+body.clean #dock{border-top:0}
 body.clean canvas{cursor:default}
 
 .narrow-only{display:none}
-@media (max-width:1380px){ .long,.grp .k{display:none} }
+.short{display:none}
+@media (max-width:1380px){ .long,.grp .k{display:none} .short{display:inline} }
+/* ≤1100: Reset view moves into the Display menu so the toolbar stays one row */
+@media (max-width:1100px){ .wide-only{display:none} .narrow-only{display:flex} }
 @media (max-width:1100px){ #note{display:none} }
 @media (max-width:760px){
   .bar,.tb{padding-left:12px;padding-right:12px}
+  .bar{padding-top:8px;padding-bottom:8px;gap:8px}
+  .tb{padding-top:6px;padding-bottom:8px;gap:6px 8px}
+  #dock{padding:8px 12px;gap:8px}
+  #clock{flex:1 1 0;font-size:var(--t-ui);order:1}
+  #legend{order:2;margin-left:0}
+  #legend[open]{order:4;flex:1 1 100%}
+  #legend[open]>summary{display:inline-block;margin-bottom:6px}
+  .lgi{grid-template-columns:minmax(0,1fr)}
+  .hud{order:3;flex:1 1 100%;gap:8px}
+  .card{flex:1 1 0;padding:5px 9px}
+  .card h3{font-size:var(--t-micro)}
+  .card .row{font-size:var(--t-micro);gap:6px}
+  .card .row b{font-size:15px}
+  .card h3{white-space:normal;line-height:1.25}
   .sub,.unc,.icon .lbl{display:none}
   .modes .seg{display:none} #modeSel{display:block}
-  .wide-only,#restart .lbl{display:none} .narrow-only{display:flex}
+  #restart .lbl{display:none}
   .tb .seg button{padding:7px 9px}
   .grp .k{display:none}
   .card{max-width:none}
   #summary .grid{grid-template-columns:minmax(0,1fr);gap:8px}
   #summary .big{font-size:26px}
 }
-@media (max-width:460px){ .tb{gap:6px 10px} .modes{flex:1 1 100%} #modeSel{width:100%} }
+@media (max-width:460px){ .card .opt{display:none} .card .row .st{margin-left:auto} .modes{flex:1 1 100%} #modeSel{width:100%} .more .lbl{display:none} .tb .grp{gap:6px} }
 @media (pointer:coarse){ button,select,.more>summary{min-height:40px} }
 @media (prefers-reduced-motion: reduce){ #showui{transition:none} }
 </style>
@@ -164,7 +190,7 @@ body.clean canvas{cursor:default}
     <div class="grp modes">
       <span class="k">View</span>
       <div class="seg" role="group" aria-label="Scene">
-        <button id="m-compare"><span class="long">Job change: </span>Before vs After</button><button id="m-overview"><span class="long">Line </span>overview</button><button id="m-loading">PDCA #3<span class="long">: loading sensor</span></button><button id="m-before">Why 15 min<span class="long"> (Before)</span></button><button id="m-tour"><span class="long">One </span>sheet tour</button>
+        <button id="m-compare"><span class="long">Job change: </span>Before vs After</button><button id="m-overview"><span class="long">Line overview</span><span class="short">Overview</span></button><button id="m-loading">PDCA #3<span class="long">: loading sensor</span></button><button id="m-before">Why 15 min<span class="long"> (Before)</span></button><button id="m-tour"><span class="long">One sheet tour</span><span class="short">Sheet tour</span></button>
       </div>
       <select id="modeSel" aria-label="Scene">
         <option value="compare">Job change: Before vs After</option><option value="overview">Line overview</option><option value="loading">PDCA #3: loading sensor</option><option value="before">Why 15 min (Before)</option><option value="tour">One sheet tour</option>
@@ -178,7 +204,7 @@ body.clean canvas{cursor:default}
     <div class="grp">
       <button id="view-reset" class="wide-only" title="Put the camera back">Reset view</button>
       <details class="more">
-        <summary>Display</summary>
+        <summary aria-label="Display options"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="lbl"> Display</span></summary>
         <div class="menu">
           <button id="sensors" aria-pressed="true">Sensors</button>
           <button id="labels" aria-pressed="true">Labels</button>
@@ -194,37 +220,8 @@ body.clean canvas{cursor:default}
 </header>
 <div id="stage">
   <canvas id="c" aria-label="3D view of the MIRROR line"></canvas>
-  <div id="clock" class="ov" aria-live="off">–</div>
   <div id="note" class="ov">Drag to rotate · <kbd>Shift</kbd>/right-drag to pan · wheel to zoom · <kbd>Space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>H</kbd> hide controls</div>
   <button id="showui" class="ov">Show controls (H / Esc)</button>
-  <div id="dock" class="ov">
-    <div class="hud" id="hud-compare">
-      <div class="card before" id="hud-before"><h3>BEFORE · fixed timer</h3>
-        <div class="row"><span>Waiting at loading</span><b class="wait">0:00</b></div>
-        <div class="row"><span>Coating with no glass</span><b class="empty">0:00</b></div></div>
-      <div class="card after" id="hud-after"><h3>AFTER · sheet tracking</h3>
-        <div class="row"><span>Waiting at loading</span><b class="wait">0:00</b></div>
-        <div class="row"><span>Coating with no glass</span><b class="empty">0:00</b></div></div>
-    </div>
-    <div class="hud" id="hud-loading" style="display:none">
-      <div class="card truth"><h3>Sheets passed</h3><div class="row"><span>Real number</span><b id="ld-truth">0</b></div></div>
-      <div class="card before"><h3>OLD position · end of Zone 1</h3>
-        <div class="row"><span>Sheets counted</span><b id="ld-old">0</b></div>
-        <div class="row"><span>Now</span><span class="st" id="ld-old-state"></span></div></div>
-      <div class="card after"><h3>NEW position · end of Zone 2</h3>
-        <div class="row"><span>Sheets counted</span><b id="ld-new">0</b></div>
-        <div class="row"><span>Now</span><span class="st" id="ld-new-state"></span></div></div>
-    </div>
-    <details id="legend" open>
-      <summary>Legend</summary>
-      <div><span class="sw" style="background:var(--glass-sw)"></span>Glass (before silvering)</div>
-      <div><span class="sw" style="background:linear-gradient(135deg,#f4f6f8,#aab2bd)"></span>After silvering (silver)</div>
-      <div><span class="sw" style="background:var(--room-base)"></span>After Base paint room</div>
-      <div><span class="sw" style="background:var(--room-top)"></span>After Top paint room</div>
-      <div><span class="sw" style="background:transparent;border:2px solid var(--newsize)"></span>New size (violet outline)</div>
-      <div><span class="sw" style="background:var(--sensor)"></span>Sensors: loading ×2 · each room 6 in + 6 out</div>
-    </details>
-  </div>
   <div id="summary" class="ov" style="display:none" role="status">
     <button class="x" id="sumClose" aria-label="Close summary">✕</button>
     <h2>One job change</h2>
@@ -236,6 +233,38 @@ body.clean canvas{cursor:default}
     <div class="foot">Coating stations running with no glass (sum of 3 stations): <b id="sum-empty"></b><br>Model estimate from line layout and speed – not a measured value.</div>
   </div>
 </div>
+<!-- status, results and legend sit under the scene, never on top of the line -->
+<footer id="dock">
+  <div id="clock" aria-live="off">–</div>
+  <div class="hud" id="hud-compare">
+    <div class="card before" id="hud-before"><h3>BEFORE · fixed timer</h3>
+      <div class="row"><span>Wait at loading</span><b class="wait">0:00</b></div>
+      <div class="row"><span>Coating, no glass</span><b class="empty">0:00</b></div></div>
+    <div class="card after" id="hud-after"><h3>AFTER · sheet tracking</h3>
+      <div class="row"><span>Wait at loading</span><b class="wait">0:00</b></div>
+      <div class="row"><span>Coating, no glass</span><b class="empty">0:00</b></div></div>
+  </div>
+  <div class="hud" id="hud-loading" style="display:none">
+    <div class="card truth"><h3>Sheets passed</h3><div class="row"><span>Real number</span><b id="ld-truth">0</b></div></div>
+    <div class="card before"><h3>OLD · end of Zone 1</h3>
+      <div class="row"><span>Counted</span><b id="ld-old">0</b></div>
+      <div class="row"><span class="opt">Now</span><span class="st" id="ld-old-state"></span></div></div>
+    <div class="card after"><h3>NEW · end of Zone 2</h3>
+      <div class="row"><span>Counted</span><b id="ld-new">0</b></div>
+      <div class="row"><span class="opt">Now</span><span class="st" id="ld-new-state"></span></div></div>
+  </div>
+  <details id="legend" open>
+    <summary>Legend</summary>
+    <div class="lgi">
+    <div><span class="sw" style="background:var(--glass-sw)"></span>Glass (before silvering)</div>
+    <div><span class="sw" style="background:linear-gradient(135deg,#f4f6f8,#aab2bd)"></span>After silvering (silver)</div>
+    <div><span class="sw" style="background:var(--room-base)"></span>After Base paint room</div>
+    <div><span class="sw" style="background:var(--room-top)"></span>After Top paint room</div>
+    <div><span class="sw" style="background:transparent;border:2px solid var(--newsize)"></span>New size (violet outline)</div>
+    <div><span class="sw" style="background:var(--sensor)"></span>Sensors: loading ×2 · each room 6 in + 6 out</div>
+    </div>
+  </details>
+</footer>
 <script src="vendor/three-r149.min.js"></script>
 <script>/* ===== MIRROR line 3D – VIDEO API (for frame-by-frame rendering) =====
    window.__mirror.setMode('tour'|'before'|'compare'|'loading'|'overview')  -> builds the scene, paused
@@ -299,7 +328,7 @@ body.clean canvas{cursor:default}
   // Story focus = Loading -> Room 2 exit; the end of the line only matters for the overview / tour
   const FOCUS = { cx: 38, zoom: 1.5 };
   // phones: labels hit their minimum size and grow leftwards from the BEFORE/AFTER titles; slide the view to keep them in
-  const focusX = () => FOCUS.cx - (document.getElementById("stage").clientWidth < 600 ? 14 : 0);
+  const focusX = () => FOCUS.cx - (document.getElementById("stage").clientWidth < 600 && !isPortrait() ? 14 : 0);
   const FD = { x0: 147, x1: 153.5 };
   const OVEN1_END = 81.7, OVEN2_END = 129; // paint is wet until it leaves its oven
   const STN = {
@@ -334,6 +363,11 @@ body.clean canvas{cursor:default}
 
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, -2000, 4000);
   const cam = { az: -24, el: 33, zoom: 1, target: new T.Vector3(LINE_LEN / 2, 0, 0) };
+  // Upright screens (phones): turn the camera so the line runs corner to corner and fills the height.
+  // Applied on top of each scene's own camera, so every mode and the user's drag keep working.
+  const PV = { daz: -45, del: 12, k: 1.6, sx: 0.1, sy: 0.13 };   // sx/sy: slide the picture right/down by this share of the screen
+  const isPortrait = () => { const st = document.getElementById('stage'); return st.clientHeight > st.clientWidth * 1.1; };
+  const view = () => isPortrait() ? { az: cam.az + PV.daz, el: cam.el + PV.del, zoom: cam.zoom * PV.k, sx: PV.sx, sy: PV.sy } : { az: cam.az, el: cam.el, zoom: cam.zoom, sx: 0, sy: 0 };
   camera.layers.enable(1);
 
   scene.add(new T.HemisphereLight(0xffffff, 0xc9d1de, 0.85));
@@ -392,7 +426,7 @@ body.clean canvas{cursor:default}
   }
   const MIN_LABEL_PX = 10;   // text cap: never smaller than this on screen (phones zoomed out)
   function applyLabelScale(s) {
-    let k = (s.userData.o.scale || 1) * LABEL_SCALE * UI.labelScale / Math.sqrt(cam.zoom); // grows gently when zooming in
+    let k = (s.userData.o.scale || 1) * LABEL_SCALE * UI.labelScale / Math.sqrt(view().zoom); // grows gently when zooming in
     const size = s.userData.o.size || 44;
     if (UI.pxPerWorld) k = Math.max(k, MIN_LABEL_PX * UI.labelScale / 0.7 / (size * UI.pxPerWorld));
     s.scale.set(s.userData.w * k, s.userData.h * k, 1);
@@ -1032,13 +1066,14 @@ body.clean canvas{cursor:default}
     // tokens that fly from HMI to both rooms
     const tok = () => { const t = makeLabel('NEW SIZE', { bg: '#6a45b0', fg: '#ffffff', size: 34, cy: 0.5 }); t.visible = false; g.add(t); return t; };
     const mism = r => {
-      const m = makeLabel('OLD glass still inside', { bg: '#cc2f27', fg: '#ffffff', size: 32 });
-      m.position.set((r.x0 + r.x1) / 2, BELT_Y + 6.8, 0); m.visible = false; g.add(m); return m;
+      // same anchor as the room's size tag (which sits above it): this one hangs below, so they never overlap
+      const m = makeLabel('OLD glass still inside', { bg: '#cc2f27', fg: '#ffffff', size: 32, cy: 1.12 });
+      m.position.set((r.x0 + r.x1) / 2, BELT_Y + 9.0, 0); m.visible = false; g.add(m); return m;
     };
     const blocked = makeLabel('New glass cannot be released', { bg: '#ffffff', fg: '#cc2f27', border: '#cc2f27', size: 34 });
     blocked.position.set(3, BELT_Y + 8.2, -(BELT_W / 2) - 2.6); blocked.visible = false; g.add(blocked);
     bx = {
-      keyT, hmiPos, scr, tokens: [tok(), tok()], mism: { r1: mism(ROOM1), r2: mism(ROOM2) }, blocked,
+      keyT, hmiPos, scr, tokens: [tok(), tok()], mism: { r1: mism(ROOM1), r2: mism(ROOM2) }, blocked, hmiLab,
       targets: [l.sizeTags.r1.position.clone(), l.sizeTags.r2.position.clone()]
     };
     simT = T_START; finished = false;
@@ -1048,6 +1083,14 @@ body.clean canvas{cursor:default}
   function updateBefore(t) {
     if (!bx) return;
     const l = lines[0];
+    // WAIT → HMI → 'cannot be released' as one column above the loading table, spaced by each label's real
+    // height (labels keep a minimum size on screen, so fixed world gaps are not enough on phones)
+    const cosEl = Math.cos(T.MathUtils.degToRad(T.MathUtils.clamp(view().el, 8, 85))), gap = 0.25;
+    let y = l.waitLabel.position.y + l.waitLabel.scale.y / cosEl + gap;
+    [bx.hmiLab, bx.blocked].forEach(lab => {
+      lab.position.set(l.waitLabel.position.x, y, l.waitLabel.position.z);
+      if (lab.visible) y += lab.scale.y / cosEl + gap;
+    });
     // HMI screen flashes when keying in
     const keying = t >= bx.keyT - 20 && t < bx.keyT + 5;
     bx.scr.material.color.setHex(keying && Math.sin(t * 0.8) > 0 ? 0x8f6fd6 : 0x9fe0ff);
@@ -1202,16 +1245,17 @@ body.clean canvas{cursor:default}
   function resize() {
     const w = Math.max(1, stageEl.clientWidth), h = Math.max(1, stageEl.clientHeight);
     renderer.setSize(w, h, false);
-    const viewW = (LINE_LEN + 40) / cam.zoom;
+    const viewW = (LINE_LEN + 40) / view().zoom;
     const viewH = viewW * h / w;
     UI.pxPerWorld = w / viewW;
-    Object.assign(camera, { left: -viewW / 2, right: viewW / 2, top: viewH / 2, bottom: -viewH / 2 });
+    const { sx, sy } = view();
+    Object.assign(camera, { left: -viewW * (0.5 + sx), right: viewW * (0.5 - sx), top: viewH * (0.5 + sy), bottom: -viewH * (0.5 - sy) });
     camera.updateProjectionMatrix();
     LABELS.forEach(applyLabelScale);
-    FX_MATS.forEach(m => { m.size = m.userData.base * Math.sqrt(cam.zoom) * (h / 900); });
+    FX_MATS.forEach(m => { m.size = m.userData.base * Math.sqrt(view().zoom) * (h / 900); });
   }
   function placeCamera() {
-    const az = T.MathUtils.degToRad(cam.az), el = T.MathUtils.degToRad(cam.el);
+    const v = view(), az = T.MathUtils.degToRad(v.az), el = T.MathUtils.degToRad(T.MathUtils.clamp(v.el, 8, 85));
     const d = 400;
     camera.position.set(
       cam.target.x + d * Math.cos(el) * Math.sin(az),
@@ -1224,7 +1268,7 @@ body.clean canvas{cursor:default}
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (drag.pan) { cam.target.x = drag.tx - dx * (LINE_LEN + 70) / cam.zoom / stageEl.clientWidth; }
+    if (drag.pan) { cam.target.x = drag.tx - dx * (LINE_LEN + 70) / view().zoom / stageEl.clientWidth; }
     else { cam.az = drag.az - dx * 0.25; cam.el = T.MathUtils.clamp(drag.el + dy * 0.2, 8, 80); }
   });
   canvas.addEventListener('pointerup', () => { drag = null; });
@@ -1296,7 +1340,9 @@ body.clean canvas{cursor:default}
   document.addEventListener('pointerdown', e => { document.querySelectorAll('.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
   new ResizeObserver(resize).observe(stageEl);
   // narrow screens start with the legend folded so it does not cover the scene
-  if (stageEl.clientWidth < 760) $('legend').open = false;
+  const wideMQ = matchMedia('(min-width:1201px)');
+  const syncLegend = () => { $('legend').open = wideMQ.matches; };
+  syncLegend(); wideMQ.addEventListener('change', syncLegend);
   // theme: same key and toggle as the simulator page; follows a change made in another tab
   const isDark = () => { const r = document.documentElement; return r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
   $('themeBtn').onclick = () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('fcsim.theme', t); } catch (e) {} applyTheme(); };
@@ -1351,7 +1397,7 @@ body.clean canvas{cursor:default}
     labelSize(v) { UI.labelScale = v; LABELS.forEach(applyLabelScale); },
     effects(on) { UIFX.on = on; FX_PTS.forEach(p => { p.visible = on; }); },
     sensors(on) { state.sensors = on; lines.forEach(l => { l.sensorGroup.visible = on; }); },
-    cam, resize, render() { placeCamera(); renderer.render(scene, camera); }
+    cam, pv: PV, resize, render() { placeCamera(); renderer.render(scene, camera); }
   };
 })();
 </script>
