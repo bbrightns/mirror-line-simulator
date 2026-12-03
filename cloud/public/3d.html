@@ -1341,13 +1341,14 @@ body.clean canvas{cursor:default}
     else {
       zoomAt(d / gest.d, mx, my);
       panPx(dMx, dMy);
-      if (gest.lock === 'twist') cam.az -= dAng * 180 / Math.PI;
+      if (gest.lock === 'twist') cam.az += dAng * 180 / Math.PI;   // picture turns the same way as the fingers
     }
     Object.assign(gest, { d, a: ang, mx, my });
   });
   function endPointer(e) {
     const p = ptrs.get(e.pointerId);
     if (!p) return;
+    if (p.rotate) rotateUntil = performance.now() + 500;
     const tap = gest && (gest.kind === 'pan' || gest.kind === 'rotate') && gest.travel < 8 && performance.now() - p.t < 300 && ptrs.size === 1 && !p.rotate;
     ptrs.delete(e.pointerId);
     if (tap) {   // double tap / double click: zoom in at that spot
@@ -1359,7 +1360,11 @@ body.clean canvas{cursor:default}
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // right-drag rotates, so the browser menu must not open: anywhere over the scene (the summary card and
+  // other overlays included), and wherever the button is released after a rotate drag started on the scene
+  let rotateUntil = 0;
+  stageEl.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('contextmenu', e => { if (performance.now() < rotateUntil || [...ptrs.values()].some(q => q.rotate)) e.preventDefault(); }, true);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;                 // lines -> px
