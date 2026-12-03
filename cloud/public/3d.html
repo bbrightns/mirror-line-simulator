@@ -435,6 +435,50 @@ body.clean canvas{cursor:default}
     if (UI.pxPerWorld) k = Math.max(k, MIN_LABEL_PX * UI.labelScale / 0.7 / (size * UI.pxPerWorld));
     s.scale.set(s.userData.w * k, s.userData.h * k, 1);
   }
+  // Screen-space label layout, run before every draw: keeps each label inside the canvas and nudges
+  // lower-priority labels up/down so no two overlap. Only sprite.center changes; anchors stay put.
+  const _lv = new T.Vector3();
+  function isShown(o) { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; }
+  function layoutLabels() {
+    if (!(camera.layers.mask & 2)) return;   // labels switched off
+    const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+    if (!W || !H) return;
+    scene.updateMatrixWorld(); camera.updateMatrixWorld();
+    const ppx = W * camera.zoom / (camera.right - camera.left), ppy = H * camera.zoom / (camera.top - camera.bottom);
+    const M = 6, GAP = 3, items = [];
+    LABELS.forEach((s, i) => {
+      const o = s.userData.o, cx = o.cx != null ? o.cx : 0.5, cy = o.cy != null ? o.cy : 0;
+      s.center.set(cx, cy);
+      if (!isShown(s)) return;
+      s.getWorldPosition(_lv).project(camera);
+      if (_lv.z < -1 || _lv.z > 1) return;
+      const w = s.scale.x * ppx, h = s.scale.y * ppy;
+      const ax = (_lv.x + 1) / 2 * W, ay = (1 - _lv.y) / 2 * H;   // anchor, CSS px from top-left
+      let l = ax - cx * w, t = ay - (1 - cy) * h;
+      const inView = l < W && l + w > 0 && t < H && t + h > 0;   // partly visible → pulled fully in; fully off-screen → left alone
+      if (inView) { if (w > W - 2 * M) l = M; else l = Math.min(Math.max(l, M), W - M - w); }   // keep inside left/right
+      items.push({ s, i, w, h, ax, ay, l, t, prio: o.prio != null ? o.prio : 1, fixed: !!s.userData.noAvoid || !inView });
+    });
+    items.sort((a, b) => (b.fixed - a.fixed) || (b.prio - a.prio) || (a.i - b.i));
+    const placed = [];
+    const hit = (l, t, w, h) => placed.find(p => l < p.l + p.w + GAP && p.l < l + w + GAP && t < p.t + p.h + GAP && p.t < t + h + GAP);
+    items.forEach(it => {
+      if (!it.fixed) {
+        let best = it.t;
+        if (hit(it.l, it.t, it.w, it.h)) {
+          // nearest free slot above or below, stepping over whatever is in the way
+          let up = it.t, dn = it.t, q;
+          for (let k = 0; k < 8 && (q = hit(it.l, up, it.w, it.h)); k++) up = q.t - it.h - GAP;
+          for (let k = 0; k < 8 && (q = hit(it.l, dn, it.w, it.h)); k++) dn = q.t + q.h + GAP;
+          const upOk = up >= M && !hit(it.l, up, it.w, it.h), dnOk = dn + it.h <= H - M && !hit(it.l, dn, it.w, it.h);
+          best = upOk && dnOk ? (it.t - up <= dn - it.t ? up : dn) : upOk ? up : dnOk ? dn : it.t;
+        }
+        it.t = best;
+      }
+      placed.push(it);
+      it.s.center.set((it.ax - it.l) / it.w, 1 - (it.ay - it.t) / it.h);
+    });
+  }
   function redrawLabels() { LABELS.forEach(s => { const t = s.userData.text; s.userData.text = null; setLabel(s, t.slice(0, t.length - JSON.stringify(s.userData.o).length), s.userData.o); }); }
   function setLabel(s, text, o) {
     o = o || s.userData.o;
@@ -748,7 +792,7 @@ body.clean canvas{cursor:default}
         const isCoat = st.type === 'coat';
         const lab = makeLabel(st.name, {
           bg: isCoat ? STN[st.key].css : '#ffffff', fg: isCoat ? '#ffffff' : '#14275a',
-          border: isCoat ? null : '#14275a', size: st.small ? 30 : 38, scale: 1,
+          border: isCoat ? null : '#14275a', size: st.small ? 30 : 38, scale: 1, prio: 0,
           cy: opts.labelsFront ? 1 : 0
         });
         if (opts.labelsFront) {
@@ -805,8 +849,8 @@ body.clean canvas{cursor:default}
 
     // size tags
     line.sizeTags = {
-      r1: makeLabel('Base room size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38 }),
-      r2: makeLabel('Top room size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38 })
+      r1: makeLabel('Base room size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38, prio: 2 }),
+      r2: makeLabel('Top room size: OLD', { bg: '#7cc7e3', fg: '#14275a', size: 38, prio: 2 })
     };
     if (opts.sizeFront) {
       line.sizeTags.r1.position.set((ROOM1.x0 + ROOM1.x1) / 2, 0, BELT_W / 2 + 4.5);
@@ -821,7 +865,7 @@ body.clean canvas{cursor:default}
       const bar = new T.Mesh(new T.BoxGeometry(ROOM2.x0 - ROOM1.x1 + 8, 0.25, 0.25),
         new T.MeshBasicMaterial({ color: 0x14275a }));
       bar.position.set((ROOM1.x1 + ROOM2.x0) / 2, BELT_Y + 8.7, 0); g.add(bar);
-      const one = makeLabel('ONE size setting for both rooms', { bg: '#14275a', fg: '#ffffff', size: 34, scale: 0.95 });
+      const one = makeLabel('ONE size setting for both rooms', { bg: '#14275a', fg: '#ffffff', size: 34, scale: 0.95, prio: 2 });
       one.position.set((ROOM1.x1 + ROOM2.x0) / 2, BELT_Y + 9.3, 0); g.add(one);
     }
 
@@ -841,7 +885,7 @@ body.clean canvas{cursor:default}
 
     // title
     if (opts.title) {
-      const t = makeLabel(opts.title, { bg: opts.titleBg, fg: '#ffffff', size: 52, scale: 1.0, cx: 1, cy: 0.5 });
+      const t = makeLabel(opts.title, { bg: opts.titleBg, fg: '#ffffff', size: 52, scale: 1.0, cx: 1, cy: 0.5, prio: 3 });
       t.position.set(-3, BELT_Y + 1.5, 0); g.add(t);
     }
 
@@ -1068,10 +1112,10 @@ body.clean canvas{cursor:default}
     const hmiLab = makeLabel('HMI · Production keys size', { bg: '#14275a', fg: '#ffffff', size: 32 });
     hmiLab.position.set(hmiPos.x, 4.8, hmiPos.z); g.add(hmiLab);   // raised: clear of the WAIT label in front of it
     // tokens that fly from HMI to both rooms
-    const tok = () => { const t = makeLabel('NEW SIZE', { bg: '#6a45b0', fg: '#ffffff', size: 34, cy: 0.5 }); t.visible = false; g.add(t); return t; };
+    const tok = () => { const t = makeLabel('NEW SIZE', { bg: '#6a45b0', fg: '#ffffff', size: 34, cy: 0.5 }); t.visible = false; t.userData.noAvoid = true; g.add(t); return t; };
     const mism = r => {
       // same anchor as the room's size tag (which sits above it): this one hangs below, so they never overlap
-      const m = makeLabel('OLD glass still inside', { bg: '#cc2f27', fg: '#ffffff', size: 32, cy: 1.12 });
+      const m = makeLabel('OLD glass still inside', { bg: '#cc2f27', fg: '#ffffff', size: 32, cy: 1.12, prio: 2 });
       m.position.set((r.x0 + r.x1) / 2, BELT_Y + 9.0, 0); m.visible = false; g.add(m); return m;
     };
     const blocked = makeLabel('New glass cannot be released', { bg: '#ffffff', fg: '#cc2f27', border: '#cc2f27', size: 34 });
@@ -1200,7 +1244,7 @@ body.clean canvas{cursor:default}
       const name = r === 'r1' ? 'Base room' : 'Top room';
       const front = line.sizeTags[r].userData.front;
       setLabel(line.sizeTags[r], `${name} size: ${isNew ? 'NEW' : 'OLD'}`,
-        { bg: isNew ? '#6a45b0' : '#7cc7e3', fg: isNew ? '#ffffff' : '#14275a', size: 38, cy: front ? 1 : 0 });
+        { bg: isNew ? '#6a45b0' : '#7cc7e3', fg: isNew ? '#ffffff' : '#14275a', size: 38, cy: front ? 1 : 0, prio: 2 });
     });
     // waiting at loading
     const waited = Math.min(Math.max(t, 0), line.hold);
@@ -1401,7 +1445,7 @@ body.clean canvas{cursor:default}
     camFollow.on = true; $('followBtn').hidden = true; resize();
   };
   $('png').onclick = () => {
-    renderer.render(scene, camera);
+    layoutLabels(); renderer.render(scene, camera);
     const a = document.createElement('a');
     a.download = `mirror-line-${mode}-${fmt(Math.max(simT, 0)).replace(':', 'm')}s.png`;
     a.href = canvas.toDataURL('image/png'); a.click();
@@ -1483,7 +1527,7 @@ body.clean canvas{cursor:default}
     else step(0);
     updateHud();
     placeCamera();
-    renderer.render(scene, camera);
+    layoutLabels(); renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1506,7 +1550,13 @@ body.clean canvas{cursor:default}
     labelSize(v) { UI.labelScale = v; LABELS.forEach(applyLabelScale); },
     effects(on) { UIFX.on = on; FX_PTS.forEach(p => { p.visible = on; }); },
     sensors(on) { state.sensors = on; lines.forEach(l => { l.sensorGroup.visible = on; }); },
-    cam, pv: PV, resize, render() { placeCamera(); renderer.render(scene, camera); },
+    labelRects() {   // test hook: on-screen boxes of the labels being drawn
+      layoutLabels(); const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+      const ppx = W * camera.zoom / (camera.right - camera.left), ppy = H * camera.zoom / (camera.top - camera.bottom);
+      return LABELS.filter(isShown).map(s => { s.getWorldPosition(_lv).project(camera); const w = s.scale.x * ppx, h = s.scale.y * ppy;
+        const ax = (_lv.x + 1) / 2 * W, ay = (1 - _lv.y) / 2 * H; return { t: s.userData.text.split('{')[0], ax, ay, l: ax - s.center.x * w, top: ay - (1 - s.center.y) * h, w, h, W, H, fly: !!s.userData.noAvoid }; });
+    },
+    cam, pv: PV, resize, render() { placeCamera(); layoutLabels(); renderer.render(scene, camera); },
     project(x, y, z) {   // world point -> page px (tests: the grabbed spot must stay under the pointer)
       placeCamera(); camera.updateMatrixWorld(); const v = new T.Vector3(x, y, z).project(camera), r = canvas.getBoundingClientRect();
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
