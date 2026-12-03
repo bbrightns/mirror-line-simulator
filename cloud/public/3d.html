@@ -92,7 +92,7 @@ h1,.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* stage: the scene and the overlays that belong to it */
 #stage{position:relative;flex:1;min-height:0;background:var(--canvas)}
-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas:active{cursor:grabbing}
 .ov{position:absolute;z-index:5}
 #note{top:12px;left:12px;max-width:min(52ch, calc(100% - 24px));font-size:var(--t-small);line-height:1.5;color:var(--muted)}
@@ -129,6 +129,8 @@ canvas:active{cursor:grabbing}
 #summary .x{position:absolute;top:8px;right:8px;padding:4px 9px}
 #showui{top:12px;left:12px;display:none;opacity:0;transition:opacity .3s}
 body.clean #showui{display:block}
+#followBtn{top:12px;right:12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#followBtn[hidden]{display:none}
 body.clean.peek #showui,#showui:focus-visible{opacity:1}
 body.clean header,body.clean #note,body.clean #legend{display:none}
 body.clean #dock{border-top:0}
@@ -220,8 +222,9 @@ body.clean canvas{cursor:default}
 </header>
 <div id="stage">
   <canvas id="c" aria-label="3D view of the MIRROR line"></canvas>
-  <div id="note" class="ov">Drag to rotate · <kbd>Shift</kbd>/right-drag to pan · wheel to zoom · <kbd>Space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>H</kbd> hide controls</div>
+  <div id="note" class="ov">Drag to move · wheel to zoom · right-drag or <kbd>Ctrl</kbd>-drag to rotate · double-click to zoom in · <kbd>Space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>H</kbd> hide controls</div>
   <button id="showui" class="ov">Show controls (H / Esc)</button>
+  <button id="followBtn" class="ov" hidden title="The camera stopped following the sheet when you moved the view">Follow the sheet</button>
   <div id="summary" class="ov" style="display:none" role="status">
     <button class="x" id="sumClose" aria-label="Close summary">✕</button>
     <h2>One job change</h2>
@@ -1144,7 +1147,7 @@ body.clean canvas{cursor:default}
     const st = STAGES.find(s => sh.x < s.x1);
     const layer = sh.x > R2_MID ? 3 : sh.x > R1_MID ? 2 : sh.x > SILVER_MID ? 1 : 0;
     Object.assign(stage, { name: st.name, layer, x: sh.x, wet: (sh.x > R1_MID && sh.x < OVEN1_END) || (sh.x > R2_MID && sh.x < OVEN2_END) });
-    cam.target.set(Math.min(sh.x + 6, LINE_LEN - 8), 1, 0);
+    if (camFollow.on) cam.target.set(Math.min(sh.x + 6, LINE_LEN - 8), 1, 0);
   }
   function hideHuds() {
     ['hud-compare', 'hud-loading', 'summary'].forEach(id => { document.getElementById(id).style.display = 'none'; });
@@ -1263,23 +1266,113 @@ body.clean canvas{cursor:default}
       cam.target.z + d * Math.cos(el) * Math.cos(az));
     camera.lookAt(cam.target);
   }
-  let drag = null;
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, az: cam.az, el: cam.el, tx: cam.target.x, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (drag.pan) { cam.target.x = drag.tx - dx * (LINE_LEN + 70) / view().zoom / stageEl.clientWidth; }
-    else { cam.az = drag.az - dx * 0.25; cam.el = T.MathUtils.clamp(drag.el + dy * 0.2, 8, 80); }
+  // ---------- input: move the picture like a photo / map ----------
+  // 1 finger or left drag = pan (the spot you grab stays under the pointer) · pinch / wheel = zoom at that spot
+  // right drag or Ctrl+drag = rotate · 2 fingers: twist = rotate, move up/down together = tilt · double tap = zoom in
+  const ZOOM_MIN = 0.4, ZOOM_MAX = 30, TILT_MIN = 8, TILT_MAX = 80;
+  const camFollow = { on: true };                       // tour: the camera follows the sheet until the user moves the view
+  const ptrs = new Map();                               // pointerId -> {x, y}
+  let gest = null;                                         // current gesture
+  let lastTap = null;
+  const stageRect = () => stageEl.getBoundingClientRect();
+  const wpp = () => (LINE_LEN + 40) / view().zoom / Math.max(1, stageEl.clientWidth);   // world units per screen px
+  function userMoved() { if (mode === 'tour' && camFollow.on) { camFollow.on = false; $('followBtn').hidden = false; } }
+  // move the content by (dx, dy) screen px: slide the target over the ground so it tracks the pointer exactly
+  function panPx(dx, dy) {
+    const v = view(), az = T.MathUtils.degToRad(v.az), el = T.MathUtils.degToRad(T.MathUtils.clamp(v.el, TILT_MIN, 85));
+    const k = wpp(), right = [Math.cos(az), -Math.sin(az)], fwd = [-Math.sin(az), -Math.cos(az)];
+    const f = dy * k / Math.sin(el);
+    cam.target.x = T.MathUtils.clamp(cam.target.x - right[0] * dx * k + fwd[0] * f, -30, LINE_LEN + 30);
+    cam.target.z = T.MathUtils.clamp(cam.target.z - right[1] * dx * k + fwd[1] * f, -70, 70);
+  }
+  // zoom by factor f keeping the point under (px, py) (client coords) where it is
+  function zoomAt(f, px, py) {
+    const z0 = cam.zoom, z1 = T.MathUtils.clamp(z0 * f, ZOOM_MIN, ZOOM_MAX); f = z1 / z0;
+    if (f === 1) return;
+    const r = stageRect(), { sx, sy } = view();
+    const ax = px - r.left - r.width * (0.5 + sx), ay = py - r.top - r.height * (0.5 + sy);   // offset from where the target is drawn
+    cam.zoom = z1; resize();
+    panPx(-ax * (f - 1), -ay * (f - 1));
+  }
+  function startGesture() {
+    const P = [...ptrs.values()];
+    if (P.length >= 2) {
+      const [p, q] = P;
+      gest = { kind: 'two', lock: null, d: Math.hypot(q.x - p.x, q.y - p.y), a: Math.atan2(q.y - p.y, q.x - p.x),
+        mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2, travel: 0 };
+    } else if (P.length === 1) {
+      const p = P[0];
+      gest = { kind: p.rotate ? 'rotate' : 'pan', x: p.x, y: p.y, travel: 0 };
+    } else gest = null;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+    canvas.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, rotate: e.pointerType === 'mouse' && (e.button === 2 || e.ctrlKey || e.metaKey || e.shiftKey), t: performance.now() });
+    startGesture();
   });
-  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId);
+    if (!p || !gest) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (gest.kind === 'pan' || gest.kind === 'rotate') {
+      const dx = p.x - gest.x, dy = p.y - gest.y; gest.x = p.x; gest.y = p.y; gest.travel += Math.abs(dx) + Math.abs(dy);
+      if (gest.kind === 'pan') { panPx(dx, dy); if (gest.travel > 3) userMoved(); }
+      else { cam.az -= dx * 0.25; cam.el = T.MathUtils.clamp(cam.el + dy * 0.2, TILT_MIN, TILT_MAX); }
+      return;
+    }
+    // two fingers
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    let dAng = ang - gest.a; if (dAng > Math.PI) dAng -= 2 * Math.PI; if (dAng < -Math.PI) dAng += 2 * Math.PI;
+    const dMx = mx - gest.mx, dMy = my - gest.my;
+    if (!gest.lock) {   // decide once what the two fingers are doing, so a pinch does not also spin the view
+      gest.travel += Math.abs(d - gest.d) + Math.abs(dMx) + Math.abs(dMy);
+      const pinch = Math.abs(d / gest.d - 1), twist = Math.abs(dAng) * 180 / Math.PI;
+      if (twist > 12) gest.lock = 'twist';
+      else if (pinch > 0.06) gest.lock = 'pinch';
+      else if (Math.abs(dMy) > 14 && Math.abs(dMy) > 2 * Math.abs(dMx)) gest.lock = 'tilt';
+      else if (Math.hypot(dMx, dMy) > 14) gest.lock = 'pinch';   // two-finger slide = pan (with zoom)
+      if (!gest.lock) return;
+      userMoved();
+    }
+    if (gest.lock === 'tilt') cam.el = T.MathUtils.clamp(cam.el + dMy * 0.25, TILT_MIN, TILT_MAX);
+    else {
+      zoomAt(d / gest.d, mx, my);
+      panPx(dMx, dMy);
+      if (gest.lock === 'twist') cam.az -= dAng * 180 / Math.PI;
+    }
+    Object.assign(gest, { d, a: ang, mx, my });
+  });
+  function endPointer(e) {
+    const p = ptrs.get(e.pointerId);
+    if (!p) return;
+    const tap = gest && (gest.kind === 'pan' || gest.kind === 'rotate') && gest.travel < 8 && performance.now() - p.t < 300 && ptrs.size === 1 && !p.rotate;
+    ptrs.delete(e.pointerId);
+    if (tap) {   // double tap / double click: zoom in at that spot
+      const now = performance.now();
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { zoomAt(1.8, e.clientX, e.clientY); userMoved(); lastTap = null; }
+      else lastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
+    startGesture();   // 2 -> 1 finger continues as a pan from where the finger is now
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = T.MathUtils.clamp(cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.5, 8); resize(); }, { passive: false });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;                 // lines -> px
+    zoomAt(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);  // ctrlKey = trackpad pinch
+    userMoved();
+  }, { passive: false });
 
   // ---------- UI ----------
   const $ = id => document.getElementById(id);
   function syncPlayBtn() { $('play').textContent = playing && !finished ? '❚❚ Pause' : finished ? '↺ Replay' : '▶ Play'; $('play').title = 'Play / pause (Space)'; }
   const SETUP = { compare: () => setupCompare(), overview: () => setupOverview(), loading: () => setupLoading(), before: () => setupBefore(), tour: () => setupTour() };
-  function setMode(m) { mode = m; SETUP[m](); playing = true; syncPlayBtn(); setActive(); resize(); step(0); }
+  function setMode(m) { mode = m; camFollow.on = true; $('followBtn').hidden = true; SETUP[m](); playing = true; syncPlayBtn(); setActive(); resize(); step(0); }
+  $('followBtn').onclick = () => { camFollow.on = true; $('followBtn').hidden = true; };
   ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => { $('m-' + m).onclick = () => setMode(m); });
   function setActive() { ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => $('m-' + m).setAttribute('aria-pressed', mode === m)); $('modeSel').value = mode; }
   $('modeSel').onchange = e => setMode(e.target.value);
@@ -1397,7 +1490,11 @@ body.clean canvas{cursor:default}
     labelSize(v) { UI.labelScale = v; LABELS.forEach(applyLabelScale); },
     effects(on) { UIFX.on = on; FX_PTS.forEach(p => { p.visible = on; }); },
     sensors(on) { state.sensors = on; lines.forEach(l => { l.sensorGroup.visible = on; }); },
-    cam, pv: PV, resize, render() { placeCamera(); renderer.render(scene, camera); }
+    cam, pv: PV, resize, render() { placeCamera(); renderer.render(scene, camera); },
+    project(x, y, z) {   // world point -> page px (tests: the grabbed spot must stay under the pointer)
+      placeCamera(); camera.updateMatrixWorld(); const v = new T.Vector3(x, y, z).project(camera), r = canvas.getBoundingClientRect();
+      return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+    }
   };
 })();
 </script>
