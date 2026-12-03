@@ -126,7 +126,8 @@ canvas:active{cursor:grabbing}
 #summary .lbl{font-size:var(--t-small);color:var(--muted)}
 #summary .foot{margin-top:12px;font-size:var(--t-small);color:var(--muted)}
 #summary .foot b{color:var(--ink)}
-#summary .x{position:absolute;top:8px;right:8px;padding:4px 9px}
+#summary .x{position:absolute;top:8px;right:8px;padding:4px 9px;pointer-events:auto}
+#summary{pointer-events:none}   /* drag / zoom / rotate pass through the card; only its close button takes clicks */
 #showui{top:12px;left:12px;display:none;opacity:0;transition:opacity .3s}
 body.clean #showui{display:block}
 #followBtn{top:12px;right:12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
@@ -192,10 +193,10 @@ body.clean canvas{cursor:default}
     <div class="grp modes">
       <span class="k">View</span>
       <div class="seg" role="group" aria-label="Scene">
-        <button id="m-compare"><span class="long">Job change: </span>Before vs After</button><button id="m-overview"><span class="long">Line overview</span><span class="short">Overview</span></button><button id="m-loading">PDCA #3<span class="long">: loading sensor</span></button><button id="m-before">Why 15 min<span class="long"> (Before)</span></button><button id="m-tour"><span class="long">One sheet tour</span><span class="short">Sheet tour</span></button>
+        <button id="m-overview"><span class="long">Line overview</span><span class="short">Overview</span></button><button id="m-tour"><span class="long">One sheet tour</span><span class="short">Sheet tour</span></button><button id="m-compare"><span class="long">Job change: </span>Before vs After</button><button id="m-loading">PDCA #3<span class="long">: loading sensor</span></button><button id="m-before">Why 15 min<span class="long"> (Before)</span></button>
       </div>
       <select id="modeSel" aria-label="Scene">
-        <option value="compare">Job change: Before vs After</option><option value="overview">Line overview</option><option value="loading">PDCA #3: loading sensor</option><option value="before">Why 15 min (Before)</option><option value="tour">One sheet tour</option>
+        <option value="overview">Line overview</option><option value="tour">One sheet tour</option><option value="compare">Job change: Before vs After</option><option value="loading">PDCA #3: loading sensor</option><option value="before">Why 15 min (Before)</option>
       </select>
     </div>
     <div class="grp">
@@ -884,7 +885,7 @@ body.clean canvas{cursor:default}
   const state = { sensors: true };
   // ---------- modes ----------
   let lines = [];
-  let mode = 'compare';
+  let mode = 'overview';   // the 3D page opens on the whole line
   let simT = T_START, playing = true, speed = 30, finished = false;
   const lastOldExit = r => (r.x1 + OLD.L / 2 - X_LOAD) / V; // s after last old sheet loaded at t=0
 
@@ -1376,9 +1377,16 @@ body.clean canvas{cursor:default}
   const $ = id => document.getElementById(id);
   function syncPlayBtn() { $('play').textContent = playing && !finished ? '❚❚ Pause' : finished ? '↺ Replay' : '▶ Play'; $('play').title = 'Play / pause (Space)'; }
   const SETUP = { compare: () => setupCompare(), overview: () => setupOverview(), loading: () => setupLoading(), before: () => setupBefore(), tour: () => setupTour() };
-  function setMode(m) { mode = m; camFollow.on = true; $('followBtn').hidden = true; SETUP[m](); playing = true; syncPlayBtn(); setActive(); resize(); step(0); }
+  const home = { az: -24, el: 33, zoom: 1, target: new T.Vector3() };
+  function setMode(m) {
+    mode = m; camFollow.on = true; $('followBtn').hidden = true;
+    cam.az = -24; cam.el = 33;                 // scenes that do not set an angle start from the default, not the last scene's
+    SETUP[m]();
+    Object.assign(home, { az: cam.az, el: cam.el, zoom: cam.zoom }); home.target.copy(cam.target);
+    playing = true; syncPlayBtn(); setActive(); resize(); step(0);
+  }
   $('followBtn').onclick = () => { camFollow.on = true; $('followBtn').hidden = true; };
-  ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => { $('m-' + m).onclick = () => setMode(m); });
+  ['overview', 'tour', 'compare', 'loading', 'before'].forEach(m => { $('m-' + m).onclick = () => setMode(m); });
   function setActive() { ['compare', 'overview', 'loading', 'before', 'tour'].forEach(m => $('m-' + m).setAttribute('aria-pressed', mode === m)); $('modeSel').value = mode; }
   $('modeSel').onchange = e => setMode(e.target.value);
   $('play').onclick = () => { if (finished) { setMode(mode); return; } playing = !playing; syncPlayBtn(); };
@@ -1388,7 +1396,10 @@ body.clean canvas{cursor:default}
     document.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
   $('view-reset2').onclick = () => $('view-reset').click();
-  $('view-reset').onclick = () => { if (mode === 'before' || mode === 'tour') { setMode(mode); return; } if (mode === 'loading') { cam.az = -24; cam.el = 38; cam.target.set(7.5, 1, 0); cam.zoom = 7.5; resize(); return; } cam.az = -24; cam.el = 33; mode === 'overview' ? (cam.zoom = 1.12) : (cam.zoom = FOCUS.zoom); cam.target.x = mode === 'overview' ? LINE_LEN / 2 : focusX(); resize(); };
+  $('view-reset').onclick = () => {   // camera only: the simulation time is left alone
+    Object.assign(cam, { az: home.az, el: home.el, zoom: home.zoom }); cam.target.copy(home.target);
+    camFollow.on = true; $('followBtn').hidden = true; resize();
+  };
   $('png').onclick = () => {
     renderer.render(scene, camera);
     const a = document.createElement('a');
@@ -1464,7 +1475,7 @@ body.clean canvas{cursor:default}
   }
 
   // ---------- loop ----------
-  setupCompare(); setActive(); syncPlayBtn(); resize(); $('sensors').setAttribute('aria-pressed', state.sensors);
+  setMode('overview'); $('sensors').setAttribute('aria-pressed', state.sensors);
   let last = performance.now();
   function frame(now) {
     const dtReal = Math.min(0.1, (now - last) / 1000); last = now;
